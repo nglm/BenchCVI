@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import inspect
 import importlib
+from copy import deepcopy
 
 from typing import List, Dict, Tuple, Union, Sequence, Any
 
@@ -141,7 +142,7 @@ def simplify_dict(config:dict) -> dict:
     #normal_types = [Sequence, str, list, dict, int, float, bool, type(None)]
 
     simpler_dict = {}
-    for k, v in config.items():
+    for k, v in deepcopy(config).items():
         # Serialize value if necessary
         simpler_dict[k] = serialize(v)
     return simpler_dict
@@ -178,7 +179,7 @@ def interpret_dict(config:Union[dict, str]) -> dict:
         config = load_json(config)
 
     interpreted_dict = {}
-    for k, v in config.items():
+    for k, v in deepcopy(config).items():
 
         # If the key is a digit, read it as an integer, else keep it as a string
         if isinstance(k, str) and k.isdigit():

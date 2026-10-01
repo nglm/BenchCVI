@@ -5,6 +5,7 @@ Module for configuration of scripts (data, clustering, CVI)
 from typing import Any, Sequence, Union
 import numpy as np
 from pathlib import Path
+from copy import deepcopy
 
 from .utils import write_json, interpret_dict
 from .exceptions import ConfigurationError
@@ -476,17 +477,18 @@ def add_default(config:dict) -> dict:
     """
 
     # Get the subset of the config about the experiments (cvi, clustering)
-    exps_config = get_exp_config(config)
+    conf = deepcopy(config)
+    exps_config = get_exp_config(conf)
 
     complete_dict = {}
 
     for config_type, default_values in CONFIG_DEFAULT_VALUES.items():
 
         # Don't try to add default values if the config type is not present
-        if config_type in config:
+        if config_type in conf:
 
             # Complete higher level config with default values, if not present
-            complete_dict[config_type] = default_values | config[config_type]
+            complete_dict[config_type] = default_values | conf[config_type]
 
             # Complete lower level config with default values, if not present
             # 1. Remove the "lower" key from the complete_dict
@@ -510,7 +512,9 @@ def add_default(config:dict) -> dict:
                                 for id in model_ids
                             } for key in ["model_kw", "fit_predict_kw"]
                         }
-                        for key in ["model_kw", "fit_predict_kw"]:
+                        full_config["scaler"] = exp_config.get("scaler", default_values["lower"]["scaler"])
+                        full_config["scaler_kw"] = exp_config.get("scaler_kw", default_values["lower"]["scaler_kw"])
+                        for key in default_values["lower"]:
                             complete_dict[config_type][exp][key] = full_config[key]
 
     return complete_dict
@@ -578,7 +582,7 @@ def get_exp_config(config:dict) -> dict:
         # Get keys that are not mandatory (and thus experiment keys)
         # And extract the config of each experiment (clustering or cvi)
         exp_config[config_type] = {
-            k : config[config_type][k] for k in config[config_type]
+            k : deepcopy(config[config_type][k]) for k in config[config_type]
             if k not in all_keys[config_type]["mandatory"]
         }
 
