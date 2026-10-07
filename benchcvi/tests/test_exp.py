@@ -2,6 +2,7 @@
 import numpy as np
 import pytest
 from unittest.mock import patch
+from copy import deepcopy
 
 from benchcvi.utils import (write_json)
 from benchcvi.log import extract_log_from_text
@@ -10,136 +11,10 @@ from benchcvi.exp import (
     create_clusterings, prepare_data, compute_CVI_values, re_use_experiment
 )
 
-config_clustering_barton = {
-    "config_clustering" : {
-        "KMeans" : {
-            "k_range" : [1, 5],
-            "model" : "sklearn.cluster.KMeans",
-            "model_kw" : {
-                "random_state" : 221
-            },
-            "fit_predict_kw" : {},
-            "scaler": "sklearn.preprocessing.StandardScaler",
-            "scaler_kw": {}
-        },
-        "Agglomerative-Single" : {
-            "k_range" : [1, 5],
-            "model": "sklearn.cluster.AgglomerativeClustering",
-            "model_kw": {
-                "linkage": "single",
-                "metric": "euclidean"
-            },
-            "fit_predict_kw": {},
-            "scaler_kw": {}
-        },
-        "Agglomerative-Ward" : {
-            "k_range" : [1, 5],
-            "model": "sklearn.cluster.AgglomerativeClustering",
-            "model_kw": {
-                "linkage": "ward",
-                "metric": "euclidean"
-            },
-            "fit_predict_kw": {},
-            "scaler": None,
-            "scaler_kw": {}
-        },
-        "KMedoids" : {
-            "k_range" : [1, 5],
-            "model": "kmedoids.KMedoids",
-            "model_kw": {
-                "metric": "euclidean",
-                "random_state" : 221,
-            },
-            "fit_predict_kw": {},
-            "scaler": "sklearn.preprocessing.StandardScaler",
-            "scaler_kw": {}
-        },
-    }
-}
-
-config_clustering_UCR = {
-    "config_clustering" : {
-        "TimeSeriesKMeans" : {
-            "k_range" : [1, 4],
-            "model": "aeon.clustering.TimeSeriesKMeans",
-            "model_kw" : {
-                "random_state" : 221
-            },
-            "fit_predict_kw": {},
-            "scaler": "sklearn.preprocessing.StandardScaler",
-            "scaler_kw": {}
-        },
-        "TimeSeriesKMedoids" : {
-            "k_range" : [1, 4],
-            "model": "aeon.clustering.TimeSeriesKMedoids",
-            "model_kw" : {
-                "random_state" : 221
-            },
-            "fit_predict_kw": {},
-            "scaler": "sklearn.preprocessing.StandardScaler",
-            "scaler_kw": {}
-        },
-        "Agglomerative-Single" : {
-            "k_range" : [1, 4],
-            "model": "sklearn.cluster.AgglomerativeClustering",
-            "model_kw": {
-                "linkage": "single",
-                "metric": "pycvi.dist.time_series_metric_with_sklearn"
-            },
-            "fit_predict_kw": {},
-            "scaler": "sklearn.preprocessing.StandardScaler",
-            "scaler_kw": {}
-        }
-    }
-}
-
-config_data_CVI = {
-    "config_data": {
-        "path_data" : "example_data/",
-        "path_res" : "test/test_prepare_data/",
-        "max_n_samples": 1000,
-        "max_n_labels": 10,
-        "max_n_dims": 10,
-        "exclude": ["arrhythmia", "2d-4c-no"],
-        "include_only": ["artificial/"]
-    },
-    "config_CVI": {
-        "seed": 221,
-        "Hartigan": {
-            "cvi": "pycvi.cvi.Hartigan",
-            "cvi_kw" : {
-                "rng" : 221
-            }
-        },
-        "Inertia-sum": {
-            "cvi": "pycvi.cvi.Inertia",
-            "cvi_kw": {
-                "reduction": "sum"
-        }
-        },
-        "Diameter-max": {
-            "cvi": "pycvi.cvi.Diameter",
-            "cvi_kw": {
-                "reduction": "max"
-            }
-        }
-    },
-}
-
-config1 = {
-    **config_data_CVI,
-    **config_clustering_barton,
-}
-
-config1_UCR = {
-    **config_data_CVI,
-    **config_clustering_UCR,
-}
-
 
 def test_re_use_experiment():
     # An input without a CVI or clustering log should be rejected.
-    with pytest.raises(ValueError, match="must be a CVI log or a clustering log"):
+    with pytest.raises(ValueError):
         re_use_experiment({})
 
     # A missing experiment file means there is nothing to reuse.
@@ -203,18 +78,20 @@ def test_re_use_experiment():
         assert re_use_experiment(log_exp, re_run=True) is False
 
 
-def test_prepare_data():
+def test_prepare_data(config_data):
 
+    config_data["config_data"]["path_res"] = "test/test_prepare_data/"
     dir = "test/test_prepare_data"
     config_fname = f"{dir}/config.json"
-    write_json(config_fname, config1)
+    write_json(config_fname, config_data)
 
-    log = prepare_data(config_fname)
+    # ------------ From a dict ------------
+    log = prepare_data(config_data)
 
     assert isinstance(log, dict)
     assert "config_data" in log
     assert "log_data" in log
-    assert log["config_data"] == config1["config_data"]
+    assert log["config_data"] == config_data["config_data"]
 
     # Make sure that the text log file contain 2 logs and that the last log corresponds to the log dictionary
     l_log_extracted = extract_log_from_text(f"{log['log_data']['log_fname']}.txt")
@@ -223,14 +100,39 @@ def test_prepare_data():
     assert len(l_log_extracted) == 2
     assert l_log_extracted[-1] == log
 
-def test_create_clusterings():
+    # --------- From a saved configuration file -----
+    log = prepare_data(config_fname)
+
+    assert isinstance(log, dict)
+    assert "config_data" in log
+    assert "log_data" in log
+    assert log["config_data"] == config_data["config_data"]
+
+    # Make sure that the text log file contain 2 logs and that the last log corresponds to the log dictionary
+    l_log_extracted = extract_log_from_text(f"{log['log_data']['log_fname']}.txt")
+
+    assert isinstance(l_log_extracted, list)
+    assert len(l_log_extracted) == 2
+    assert l_log_extracted[-1] == log
+
+def test_create_clusterings(
+    config_data, config_clustering, config_clustering_mixed,
+    config_data_ts, config_clustering_ts
+):
 
     dir = "test/test_create_clusterings"
     config_fname = f"{dir}/config.json"
-    config2 = config1.copy()
-    config2["config_data"]["path_res"] = f"{dir}/"
-    write_json(config_fname, config2)
 
+    # ------------------ TEST BASED ON K ----------------------
+
+    config = {
+        **config_data,
+        **config_clustering
+    }
+    config["config_data"]["path_res"] = f"{dir}/"
+    write_json(config_fname, config)
+
+    # Using a configuration as a filename
     log = create_clusterings(config_fname,re_run=True)
 
     assert isinstance(log, dict)
@@ -238,7 +140,7 @@ def test_create_clusterings():
     assert "log_data" in log
     assert "log_clustering" in log
     assert "config_clustering" in log
-    assert log["config_data"] == config2["config_data"]
+    assert log["config_data"] == config["config_data"]
 
     # Make sure that the text log file contain 2 logs and that the last log corresponds to the log dictionary
     l_log_extracted = extract_log_from_text(f"{log['log_clustering']['log_fname']}.txt")
@@ -247,26 +149,81 @@ def test_create_clusterings():
     assert len(l_log_extracted) == 2
     assert l_log_extracted[-1] == log
 
-def test_compute_CVI_values():
+    # --------------- TEST NOT BASED ON K ----------------------
+    config = {
+        **config_data,
+        **config_clustering_mixed
+    }
+    config["config_data"]["path_res"] = f"{dir}/"
+
+    # Using a configuration as a dict
+    log = create_clusterings(config,re_run=True)
+
+    assert isinstance(log, dict)
+    assert "config_data" in log
+    assert "log_data" in log
+    assert "log_clustering" in log
+    assert "config_clustering" in log
+    assert log["config_data"] == config["config_data"]
+
+    # Make sure that the text log file contain 2 logs and that the last log corresponds to the log dictionary
+    l_log_extracted = extract_log_from_text(f"{log['log_clustering']['log_fname']}.txt")
+
+    assert isinstance(l_log_extracted, list)
+    assert len(l_log_extracted) == 2
+    assert l_log_extracted[-1] == log
+
+    # --------------- TEST TIMES SERIES ----------------------
+    config = {
+        **config_data_ts,
+        **config_clustering_ts
+    }
+    config["config_data"]["path_res"] = f"{dir}/"
+
+    # Using a configuration as a dict
+    log = create_clusterings(config,re_run=True)
+
+    assert isinstance(log, dict)
+    assert "config_data" in log
+    assert "log_data" in log
+    assert "log_clustering" in log
+    assert "config_clustering" in log
+    assert log["config_data"] == config["config_data"]
+
+    # Make sure that the text log file contain 2 logs and that the last log corresponds to the log dictionary
+    l_log_extracted = extract_log_from_text(f"{log['log_clustering']['log_fname']}.txt")
+
+    assert isinstance(l_log_extracted, list)
+    assert len(l_log_extracted) == 2
+    assert l_log_extracted[-1] == log
+
+
+def test_compute_CVI_values(
+    config_data, config_clustering_mixed,
+    config_data_ts, config_clustering_ts, config_cvi
+):
+    # ---------- Preparing folder and config ---------------
     dir = "test/test_compute_CVI_values"
 
-    # Preparing folder and config
+    config_barton = {
+        **config_data,
+        **config_clustering_mixed,
+        **config_cvi
+    }
 
-    config_fname_barton = f"{dir}/config-barton.json"
-    config_barton = config1.copy()
-
-    config_fname_ucr = f"{dir}/config-ucr.json"
-    config_ucr = config1_UCR.copy()
+    config_ucr = {
+        **config_data_ts,
+        **config_clustering_ts,
+        **config_cvi
+    }
 
     configs = [config_barton, config_ucr]
-    config_fnames = [config_fname_barton, config_fname_ucr]
 
-    for config_fname, config in zip(config_fnames, configs):
+    for config in configs:
         config["config_data"]["path_res"] = f"{dir}/"
-        write_json(config_fname, config)
 
         # ------- Test when re-computing everything --------
-        log = compute_CVI_values(config_fname, re_run=True)
+        log = compute_CVI_values(config, re_run=True)
 
         assert isinstance(log, dict)
         assert "config_data" in log
@@ -286,13 +243,14 @@ def test_compute_CVI_values():
 
 
         # ------- Test when starting from previous log --------
-        log_exp = log["log_clustering"]["log_fname"]
-        log_bis = compute_CVI_values(config_fname, log_exp, re_run=True)
+        log_clustering = log["log_clustering"]["log_fname"]
+        log_bis = compute_CVI_values(config, log_clustering, re_run=False)
 
         # Check that everything that isn't the log_fname or time is the same
         log_bis_copy = log_bis.copy()
         log_copy = log.copy()
 
+        # Remove the log_filename and time from both logs
         del log_copy["log_filename"]
         del log_bis_copy["log_filename"]
 

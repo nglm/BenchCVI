@@ -3,6 +3,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
 import numpy
 import os
+from copy import deepcopy
 import pytest
 
 import pycvi
@@ -19,130 +20,6 @@ from ..config import (
 from ..utils import write_json, load_json
 from ..exceptions import ConfigurationError
 
-config_1 = {
-    "quality_ref_min": 0.6,
-    "quality_best_min": 0.6,
-    "seed": 221,
-    "KMeans": {
-        "k_range": [1, 25],
-        "model_class": sklearn.cluster.KMeans,
-        "model_kw": {"random_state" : numpy.random.RandomState(211)},
-        "fit_predict_kw": {},
-        "scaler": sklearn.preprocessing.StandardScaler,
-        "scaler_kw": {}
-    },
-    "some_array" : numpy.ones((3,2)),
-    "some_function" : numpy.ones,
-    "some_class" : sklearn.cluster.KMeans
-}
-
-config_cvi = {
-  "config_CVI": {
-    "seed": 221,
-    "quality_ref_min": 0.6,
-    "quality_best_min": 0.6,
-    "Hartigan": {
-      "cvi": "pycvi.cvi.Hartigan"
-    },
-    "Inertia-sum": {
-      "cvi": "pycvi.cvi.Inertia",
-      "cvi_kw": {
-        "reduction": "sum"
-      }
-    },
-    "Diameter-max": {
-      "cvi": "pycvi.cvi.Diameter",
-      "cvi_kw": {
-        "reduction": "max"
-      }
-    }
-  }
-}
-
-config_clustering = {
-  "config_clustering": {
-    "KASBA": {
-      "k_range": [
-        1,
-        4
-      ],
-      "model": "aeon.clustering.KASBA",
-      "model_kw": {},
-      "fit_predict_kw": {},
-      "scaler": "sklearn.preprocessing.StandardScaler",
-      "scaler_kw": {}
-    },
-    "TimeSeriesKMedoids": {
-      "k_range": [
-        1,
-        4
-      ],
-      "model": "aeon.clustering.TimeSeriesKMedoids",
-      "model_kw": {},
-      "fit_predict_kw": {},
-      "scaler": "sklearn.preprocessing.StandardScaler",
-      "scaler_kw": {}
-    },
-    "Agglomerative-Single": {
-      "k_range": [
-        1,
-        4
-      ],
-      "model": "sklearn.cluster.AgglomerativeClustering",
-      "model_kw": {
-        "linkage": "single",
-        "metric": "pycvi.dist.time_series_metric_with_sklearn"
-      },
-      "fit_predict_kw": {},
-      "scaler": "sklearn.preprocessing.StandardScaler",
-      "scaler_kw": {}
-    }
-  }
-}
-
-config_clustering_mixed = {
-  "config_clustering": {
-    "KASBA": {
-      "k_range": [
-        1,
-        4
-      ],
-      "model": "aeon.clustering.KASBA",
-      "model_kw": {},
-      "fit_predict_kw": {},
-      "scaler": "sklearn.preprocessing.StandardScaler",
-      "scaler_kw": {}
-    },
-    "OPTICS_HDBSCAN": {
-      "scaler": "sklearn.preprocessing._data.StandardScaler",
-      "scaler_kw": {},
-      "model_kw": {
-        "02" : {
-          "min_samples": 10,
-          "xi": 0.05
-        },
-      },
-      "fit_predict_kw": {
-        "01" : {},
-        "04" : {}
-      },
-      "model": {
-        "01" : "sklearn.cluster._optics.OPTICS",
-        "02" : "sklearn.cluster._optics.OPTICS",
-        "03" : "sklearn.cluster._optics.OPTICS",
-        "04" : "sklearn.cluster._hdbscan.HDBSCAN"
-      },
-    },
-    "OPTICS_HDBSCAN_letters": {
-      "model": {
-        "A" : "sklearn.cluster._optics.OPTICS",
-        "B" : "sklearn.cluster._optics.OPTICS",
-        "C" : "sklearn.cluster._optics.OPTICS",
-        "D" : "sklearn.cluster._hdbscan.HDBSCAN"
-      },
-    },
-  }
-}
 
 def test_constants():
     assert isinstance(CONFIG_DATA_BASE, dict)
@@ -167,51 +44,62 @@ def test_make_base_config():
     assert os.path.isfile(f"{dir}/config-clustering-time_series.json")
     assert os.path.isfile(f"{dir}/config-CVI.json")
 
-def test_add_default():
+def test_add_default(config_clustering_mixed, config_clustering_ts):
+
+
+    # ----------- Checking with base config ------------
     dir = "test/test_add_default"
-    make_default_config(f"{dir}")
+    make_base_config(f"{dir}")
 
-    config_data = load_json(f"{dir}/config-data.json")
-    config_clustering = load_json(f"{dir}/config-clustering.json")
-    config_clustering_time_series = load_json(f"{dir}/config-clustering-time_series.json")
-    config_CVI = load_json(f"{dir}/config-CVI.json")
+    base_config_data = load_json(f"{dir}/config-data.json")
+    base_config_clustering = load_json(f"{dir}/config-clustering.json")
+    base_config_clustering_ts = load_json(f"{dir}/config-clustering-time_series.json")
+    base_config_CVI = load_json(f"{dir}/config-CVI.json")
 
-    # The data and clustering configs should be unchanged after adding default values
-    # because they already had values for every key
-    config_data_res = add_default(config_data)
-    assert config_data == config_data_res
+    # The data and clustering configs should be unchanged after adding
+    # default values because their base config they already had values for
+    # every key
+    config_data_res = add_default(base_config_data)
+    assert base_config_data == config_data_res
     assert check_config(config_data_res)
 
-    config_clustering_res = add_default(config_clustering)
-    assert config_clustering == config_clustering_res
+    config_clustering_res = add_default(base_config_clustering)
+    assert base_config_clustering == config_clustering_res
     assert check_config(config_clustering_res)
 
-    config_clustering_time_series_res = add_default(config_clustering_time_series)
-    assert config_clustering_time_series == config_clustering_time_series_res
+    config_clustering_time_series_res = add_default(base_config_clustering_ts)
+    assert base_config_clustering_ts == config_clustering_time_series_res
     assert check_config(config_clustering_time_series_res)
 
-    # Mixed config
-    config_clustering_mixed_res = add_default(config_clustering_mixed)
-    assert check_config(config_clustering_mixed_res)
 
-    # Config CVI is different
-    config_cvi_res = add_default(config_CVI)
-    assert config_CVI != config_cvi_res
+    # ------------- Checking with non complete config ------------------
+
+    # Base config CVI actually omits some default values
+    config_cvi_res = add_default(base_config_CVI)
+    assert base_config_CVI != config_cvi_res
     assert check_config(config_cvi_res)
 
-    assert os.path.isfile(f"{dir}/config-data.json")
-    assert os.path.isfile(f"{dir}/config-clustering.json")
-    assert os.path.isfile(f"{dir}/config-clustering-time_series.json")
-    assert os.path.isfile(f"{dir}/config-CVI.json")
+    config_clustering_mixed_res = add_default(config_clustering_mixed)
+    # Mixed config should be different after added default
+    assert config_clustering_mixed_res != config_clustering_mixed
+    # And have all required values
+    assert check_config(config_clustering_mixed_res)
+
+    config_clustering_ts_res = add_default(config_clustering_ts)
+    # Mixed config should be different after added default
+    assert config_clustering_ts_res != config_clustering_ts
+    # And have all required values
+    assert check_config(config_clustering_ts_res)
+
 
 def test_interpret_config():
     dir = "test/test_interpret_config"
-    make_default_config(f"{dir}")
-    config_clustering = load_json(f"{dir}/config-clustering.json")
-    config_CVI = load_json(f"{dir}/config-CVI.json")
+    make_base_config(f"{dir}")
+    base_config_clustering = load_json(f"{dir}/config-clustering.json")
+    base_config_CVI = load_json(f"{dir}/config-CVI.json")
 
-    config_CVI_interpreted = interpret_config(config_CVI)
-    config_clustering_interpreted = interpret_config(config_clustering)
+    config_CVI_interpreted = interpret_config(base_config_CVI)
+    config_clustering_interpreted = interpret_config(base_config_clustering)
 
     assert check_config(config_clustering_interpreted)
     assert check_config(config_CVI_interpreted)
@@ -221,80 +109,40 @@ def test_interpret_config():
     assert config_clustering_interpreted["config_clustering"]["KMeans"]["model"] == sklearn.cluster.KMeans
     assert config_clustering_interpreted["config_clustering"]["KMeans"]["model"] == KMeans
 
-def test_get_exp_config():
-    experiments_clustering = get_exp_config(config_clustering)
+def test_get_exp_config(
+        config_clustering_ts, config_clustering,
+        config_cvi, config_data_ts):
 
+    # Test with config data and and config clustering
+    config = {
+        **config_clustering_ts,
+        **config_data_ts
+    }
+
+    experiments_clustering = get_exp_config(config)
     expected_experiments_clustering = {
-        "config_clustering": {
-            "KASBA": {
-              "k_range": [
-                1,
-                4
-              ],
-              "model": "aeon.clustering.KASBA",
-              "model_kw": {},
-              "fit_predict_kw": {},
-              "scaler": "sklearn.preprocessing.StandardScaler",
-              "scaler_kw": {}
-            },
-            "TimeSeriesKMedoids": {
-              "k_range": [
-                1,
-                4
-              ],
-              "model": "aeon.clustering.TimeSeriesKMedoids",
-              "model_kw": {},
-              "fit_predict_kw": {},
-              "scaler": "sklearn.preprocessing.StandardScaler",
-              "scaler_kw": {}
-            },
-            "Agglomerative-Single": {
-              "k_range": [
-                1,
-                4
-              ],
-              "model": "sklearn.cluster.AgglomerativeClustering",
-              "model_kw": {
-                  "linkage": "single",
-                  "metric": "pycvi.dist.time_series_metric_with_sklearn"
-              },
-              "fit_predict_kw": {},
-              "scaler": "sklearn.preprocessing.StandardScaler",
-              "scaler_kw": {}
-            }
-        }
+        **config_clustering_ts,
+        "config_data" : {}
     }
 
     assert experiments_clustering == expected_experiments_clustering
 
-    expected_experiments_cvi = {
-        "config_CVI": {
-            "Hartigan": {
-            "cvi": "pycvi.cvi.Hartigan"
-            },
-            "Inertia-sum": {
-            "cvi": "pycvi.cvi.Inertia",
-            "cvi_kw": {
-                "reduction": "sum"
-            }
-            },
-            "Diameter-max": {
-            "cvi": "pycvi.cvi.Diameter",
-            "cvi_kw": {
-                "reduction": "max"
-                }
-            }
-        }
+
+    # Test with config clustering and config CVI
+    config = {
+        **config_clustering,
+        **config_cvi
     }
+    del config["config_CVI"]["seed"]
 
-    assert get_exp_config(config_cvi) == expected_experiments_cvi
+    assert get_exp_config(config) == config
 
-def test_get_model_ids():
+def test_get_model_ids(config_clustering_mixed):
 
     # Mixed config before adding default
     exp_configs = get_exp_config(config_clustering_mixed)
 
-    exp_k = exp_configs["config_clustering"]["KASBA"]
+    exp_k = exp_configs["config_clustering"]["KMeans"]
     exp_non_k_1 = exp_configs["config_clustering"]["OPTICS_HDBSCAN"]
     exp_non_k_2 = exp_configs["config_clustering"]["OPTICS_HDBSCAN_letters"]
 
@@ -318,7 +166,7 @@ def test_get_model_ids():
     config_clustering_mixed_res = add_default(config_clustering_mixed)
     exp_configs = get_exp_config(config_clustering_mixed_res)
 
-    exp_k = exp_configs["config_clustering"]["KASBA"]
+    exp_k = exp_configs["config_clustering"]["KMeans"]
     exp_non_k_1 = exp_configs["config_clustering"]["OPTICS_HDBSCAN"]
     exp_non_k_2 = exp_configs["config_clustering"]["OPTICS_HDBSCAN_letters"]
 

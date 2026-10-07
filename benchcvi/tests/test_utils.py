@@ -5,6 +5,7 @@ import numpy
 import numpy as np
 import os
 import pytest
+from copy import deepcopy
 
 import pycvi
 from pycvi.cvi import Hartigan
@@ -14,15 +15,15 @@ from ..utils import (
     simplify_dict, interpret_dict, load_json,
 )
 from ..config import (
-    make_default_config
+    make_base_config
 )
 
-config_1 = {
+_SOME_DICT_1 = {
     "quality_ref_min": 0.6,
     "quality_best_min": 0.6,
     "seed": 221,
-    "k_range": [1, 25],
     "KMeans": {
+        "k_range": [1, 25],
         "model_class": sklearn.cluster.KMeans,
         "model_kw": {"random_state" : numpy.random.RandomState(211)},
         "fit_predict_kw": {},
@@ -34,61 +35,9 @@ config_1 = {
     "some_class" : sklearn.cluster.KMeans
 }
 
-config_cvi = {
-  "config_CVI": {
-    "seed": 221,
-    "Hartigan": {
-      "cvi": "pycvi.cvi.Hartigan"
-    },
-    "Inertia-sum": {
-      "cvi": "pycvi.cvi.Inertia",
-      "cvi_kw": {
-        "reduction": "sum"
-      }
-    },
-    "Diameter-max": {
-      "cvi": "pycvi.cvi.Diameter",
-      "cvi_kw": {
-        "reduction": "max"
-      }
-    }
-  }
-}
-
-config_clustering = {
-  "config_clustering": {
-    "k_range": [
-      1,
-      25
-    ],
-    "KASBA": {
-      "model": "aeon.clustering.KASBA",
-      "model_kw": {},
-      "fit_predict_kw": {},
-      "scaler": "sklearn.preprocessing.StandardScaler",
-      "scaler_kw": {}
-    },
-    "TimeSeriesKMedoids": {
-      "model": "aeon.clustering.TimeSeriesKMedoids",
-      "model_kw": {},
-      "fit_predict_kw": {},
-      "scaler": "sklearn.preprocessing.StandardScaler",
-      "scaler_kw": {}
-    },
-    "Agglomerative-Single": {
-      "model": "sklearn.cluster.AgglomerativeClustering",
-      "model_kw": {
-        "linkage": "single",
-        "metric": "pycvi.dist.time_series_metric_with_sklearn"
-      },
-      "fit_predict_kw": {},
-      "scaler": "sklearn.preprocessing.StandardScaler",
-      "scaler_kw": {}
-    }
-  }
-}
-
-
+@pytest.fixture
+def some_dict_1():
+    return deepcopy(_SOME_DICT_1)
 
 
 
@@ -150,18 +99,18 @@ def test_obj_to_string():
     assert s1 == "Instance of sklearn.preprocessing._data.StandardScaler"
     assert s2 == "Instance of sklearn.cluster._kmeans.KMeans"
 
-def test_simplify_dict():
-    simpler_dict = simplify_dict(config_1)
+def test_simplify_dict(some_dict_1):
+    simpler_dict = simplify_dict(some_dict_1)
     write_json("test/test_simplify_dict.json", simpler_dict)
 
 def test_interpret_dict():
     dir = "test/test_interpret_dict"
-    make_default_config(f"{dir}")
-    config_clustering = load_json(f"{dir}/config-clustering.json")
-    config_CVI = load_json(f"{dir}/config-CVI.json")
+    make_base_config(f"{dir}")
+    base_config_clustering = load_json(f"{dir}/config-clustering.json")
+    base_config_CVI = load_json(f"{dir}/config-CVI.json")
 
-    config_CVI_interpreted = interpret_dict(config_CVI)
-    config_clustering_interpreted = interpret_dict(config_clustering)
+    config_CVI_interpreted = interpret_dict(base_config_CVI)
+    config_clustering_interpreted = interpret_dict(base_config_clustering)
 
     config_clustering_interpreted
     assert config_CVI_interpreted["config_CVI"]["Hartigan"]["cvi"] == pycvi.cvi.Hartigan

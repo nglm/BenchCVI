@@ -1,0 +1,216 @@
+import pytest
+from copy import deepcopy
+
+_CONFIG_DATA = {
+    "config_data": {
+        "path_data" : "example_data/",
+        "path_res" : "test/",
+        "max_n_samples": 1000,
+        "max_n_labels": 10,
+        "max_n_dims": 10,
+        "exclude": ["arrhythmia", "2d-4c-no"],
+        "include_only": ["artificial/"]
+    },
+}
+
+_CONFIG_DATA_TS = {
+    "config_data": {
+        "path_data" : "example_data/UCR/",
+        "path_res" : "test/",
+        "max_n_samples": 1000,
+        "max_n_labels": 10,
+        "max_n_dims": 10,
+    },
+}
+
+_CONFIG_CLUSTERING = {
+    "config_clustering" : {
+        "KMeans" : {
+            "k_range" : [1, 4],
+            "model" : "sklearn.cluster.KMeans",
+            "model_kw" : {
+                "random_state" : 221
+            },
+            "scaler": "sklearn.preprocessing.StandardScaler",
+        },
+        "Agglomerative-Single" : {
+            "k_range" : [1, 4],
+            "model": "sklearn.cluster.AgglomerativeClustering",
+            "model_kw": {
+                "linkage": "single",
+                "metric": "euclidean"
+            },
+            "fit_predict_kw": {},
+            "scaler_kw": {}
+        },
+        "Agglomerative-Ward" : {
+            "k_range" : [1, 5],
+            "model": "sklearn.cluster.AgglomerativeClustering",
+            "model_kw": {
+                "linkage": "ward",
+                "metric": "euclidean"
+            },
+            "fit_predict_kw": {},
+            "scaler": None,
+            "scaler_kw": {}
+        },
+        "KMedoids" : {
+            "k_range" : [1, 4],
+            "model": "kmedoids.KMedoids",
+            "model_kw": {
+                "metric": "euclidean",
+                "random_state" : 221,
+            },
+            "fit_predict_kw": {},
+            "scaler": "sklearn.preprocessing.StandardScaler",
+            "scaler_kw": {}
+        },
+    }
+}
+
+_CONFIG_CLUSTERING_TS = {
+  "config_clustering": {
+    "KASBA": {
+      "k_range": [
+        1,
+        4
+      ],
+      "model": "aeon.clustering.KASBA",
+      "scaler": "sklearn.preprocessing.StandardScaler",
+    },
+    "TimeSeriesKMedoids": {
+      "k_range": [
+        1,
+        4
+    ],
+    "model": "aeon.clustering.TimeSeriesKMedoids",
+    "model_kw" : {
+        "random_state" : 221
+    },
+    "fit_predict_kw": {},
+    "scaler": "sklearn.preprocessing.StandardScaler",
+    "scaler_kw": {}
+    },
+    "Agglomerative-Single": {
+      "k_range": [
+        1,
+        4
+      ],
+      "model": "sklearn.cluster.AgglomerativeClustering",
+      "model_kw": {
+        "linkage": "single",
+        "metric": "pycvi.dist.time_series_metric_with_sklearn"
+      },
+      "fit_predict_kw": {},
+      "scaler_kw": {}
+    }
+  }
+}
+
+_CONFIG_CLUSTERING_MIXED = {
+  "config_clustering": {
+    "KMeans" : {
+        "k_range" : [1, 4],
+        "model" : "sklearn.cluster.KMeans",
+        "model_kw" : {
+            "random_state" : 221
+        },
+        "scaler": "sklearn.preprocessing.StandardScaler",
+        "scaler_kw": {}
+    },
+    "Agglomerative-Single" : {
+        "k_range" : [1, 4],
+        "model": "sklearn.cluster.AgglomerativeClustering",
+        "model_kw": {
+            "linkage": "single",
+            "metric": "euclidean"
+        },
+        "fit_predict_kw": {},
+        "scaler_kw": {}
+    },
+    "KMedoids" : {
+        "k_range" : [1, 4],
+        "model": "kmedoids.KMedoids",
+        "model_kw": {
+            "metric": "euclidean",
+        },
+        "fit_predict_kw": {},
+        "scaler": "sklearn.preprocessing.StandardScaler",
+        "scaler_kw": {}
+    },
+    "OPTICS_HDBSCAN": {
+      "scaler": "sklearn.preprocessing._data.StandardScaler",
+      "scaler_kw": {},
+      "model_kw": {
+        "02" : {
+          "min_samples": 10,
+          "xi": 0.05
+        },
+      },
+      "fit_predict_kw": {
+        "01" : {},
+        "04" : {}
+      },
+      "model": {
+        "01" : "sklearn.cluster._optics.OPTICS",
+        "02" : "sklearn.cluster._optics.OPTICS",
+        "03" : "sklearn.cluster._optics.OPTICS",
+        "04" : "sklearn.cluster._hdbscan.hdbscan.HDBSCAN"
+      },
+    },
+    "OPTICS_HDBSCAN_letters": {
+      "model": {
+        "A" : "sklearn.cluster._optics.OPTICS",
+        "B" : "sklearn.cluster._optics.OPTICS",
+        "C" : "sklearn.cluster._optics.OPTICS",
+        "D" : "sklearn.cluster._hdbscan.hdbscan.HDBSCAN"
+      },
+    },
+  }
+}
+
+_CONFIG_CVI = {
+  "config_CVI": {
+    "seed": 221,
+    "Hartigan": {
+      "cvi": "pycvi.cvi.Hartigan"
+    },
+    "Inertia-sum": {
+      "cvi": "pycvi.cvi.Inertia",
+      "cvi_kw": {
+        "reduction": "sum"
+      }
+    },
+    "Diameter-max": {
+      "cvi": "pycvi.cvi.Diameter",
+      "cvi_kw": {
+        "reduction": "max"
+      }
+    }
+  }
+}
+
+@pytest.fixture
+def config_data():
+    return deepcopy(_CONFIG_DATA)
+
+@pytest.fixture
+def config_data_ts():
+    return deepcopy(_CONFIG_DATA_TS)
+
+@pytest.fixture
+def config_clustering():
+    return deepcopy(_CONFIG_CLUSTERING)
+
+@pytest.fixture
+def config_clustering_ts():
+    return deepcopy(_CONFIG_CLUSTERING_TS)
+
+@pytest.fixture
+def config_clustering_mixed():
+    return deepcopy(_CONFIG_CLUSTERING_MIXED)
+
+
+@pytest.fixture
+def config_cvi():
+    return deepcopy(_CONFIG_CVI)

@@ -2,7 +2,6 @@
 import numpy as np
 import pytest
 
-
 from pycvi.cluster import get_clustering
 
 from benchcvi.config import interpret_config
@@ -53,43 +52,14 @@ def test_decompose_exp_fnames():
     output = decompose_exp_fnames(exp_fnames)
     assert output == expected_output
 
-def test_group_exp_by_dataset():
+def test_group_exp_by_dataset(config_clustering):
 
     config1 = {
-    "config_data": {
-        "path_data" : "example_data/",
-        "path_res" : "test/test_prepare_data/",
-    },
-    "config_clustering" : {
-        "KMeans" : {
-            "k_range" : [1, 25],
-            "model" : "sklearn.cluster.KMeans",
-            "model_kw" : {},
-            "fit_predict_kw" : {},
-            "scaler": "sklearn.preprocessing.StandardScaler",
-            "scaler_kw": {}
+        "config_data": {
+            "path_data" : "example_data/",
+            "path_res" : "test/test_prepare_data/",
         },
-        "Agglomerative-Single" : {
-            "k_range" : [1, 25],
-            "model": "sklearn.cluster.AgglomerativeClustering",
-            "model_kw": {
-                "linkage": "single",
-                "metric": "euclidean"
-            },
-            "fit_predict_kw": {},
-            "scaler_kw": {}
-        },
-        "KMedoids" : {
-            "k_range" : [1, 25],
-            "model": "kmedoids.KMedoids",
-            "model_kw": {
-                "metric": "euclidean",
-            },
-            "fit_predict_kw": {},
-            "scaler": "sklearn.preprocessing.StandardScaler",
-            "scaler_kw": {}
-        },
-    }
+        **config_clustering
     }
 
     config1 = interpret_config(config1)
@@ -109,44 +79,15 @@ def test_group_exp_by_dataset():
     assert all(any(exp in grouped_exp[d] for d in datasets) for exp in exp)
 
 
-def test_filter_experiments():
+def test_filter_experiments(config_clustering_mixed):
 
     config1 = {
-    "config_data": {
-        "path_data" : "example_data/",
-        "path_res" : "test/test_prepare_data/",
-        "max_n_labels" : 25,
-    },
-    "config_clustering" : {
-        "KMeans" : {
-            "k_range" : [1, 25],
-            "model" : "sklearn.cluster.KMeans",
-            "model_kw" : {},
-            "fit_predict_kw" : {},
-            "scaler": "sklearn.preprocessing.StandardScaler",
-            "scaler_kw": {}
+        "config_data": {
+            "path_data" : "example_data/",
+            "path_res" : "test/test_prepare_data/",
+            "max_n_labels" : 25,
         },
-        "Agglomerative-Single" : {
-            "k_range" : [1, 25],
-            "model": "sklearn.cluster.AgglomerativeClustering",
-            "model_kw": {
-                "linkage": "single",
-                "metric": "euclidean"
-            },
-            "fit_predict_kw": {},
-            "scaler_kw": {}
-        },
-        "KMedoids" : {
-            "k_range" : [1, 25],
-            "model": "kmedoids.KMedoids",
-            "model_kw": {
-                "metric": "euclidean",
-            },
-            "fit_predict_kw": {},
-            "scaler": "sklearn.preprocessing.StandardScaler",
-            "scaler_kw": {}
-        },
-    }
+        **config_clustering_mixed
     }
 
     config1 = interpret_config(config1)
