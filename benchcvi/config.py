@@ -338,7 +338,7 @@ def get_mandatory_keys() -> dict:
 
     return keys
 
-def make_default_config(
+def make_base_config(
     filenames: Union[str, Sequence[str]] = [
         "config-data.json", "config-clustering.json",
         "config-clustering-time_series.json", "config-CVI.json"

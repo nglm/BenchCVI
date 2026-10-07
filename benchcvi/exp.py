@@ -29,21 +29,23 @@ from .utils import interpret_dict
 from .clustering import (
     compute_VI_quality, filter_experiments, group_exp_by_dataset
 )
+from .exceptions import ConfigurationError, InconsistentLogError
 
 from typing import Union
 
-def prepare_data(config_fname:str) -> dict:
+def prepare_data(config:Union[dict, str]) -> dict:
     """
     Prepare datasets and write a data-selection log.
 
-    - Reads the config file: function `interpret_config`
-    - Prints the initiated log file containing the config file used `print_log` function
+    - Reads the configuration file: function `interpret_config`
+    - Prints the initiated log file containing the configuration file used `print_log` function
     - Find all datasets in the path_data folder (using the function `find_datasets`)
-    - filter datasets based on the path_data and constraints defined in the config file (using the function `filter_datasets`)
+    - filter datasets based on the path_data and constraints defined in the configuration file (using the function `filter_datasets`)
       - Creates a list of kept datasets
       - Creates the dictionary of sorted (kept, and one key per constraint) datasets
     - Creates a json resulting logfile `log-data-20XX-XX-XX.json`, with
-      - One key `config_data` with the corresponding dict of the data config file used
+      - One key `config_data` with the corresponding dict of the data
+      configuration file used
       - One key `log_data` with the corresponding dict:
           - `dropped_datasets` a dict of lists of dataset names as ``[full/path/to/DATASET]`` (see `filter_datasets` function)
           - `kept_datasets` list of dataset names as ``[full/path/to/DATASET]`` (see `filter_datasets` function)
@@ -54,21 +56,27 @@ def prepare_data(config_fname:str) -> dict:
 
     Parameters
     ----------
-    config_fname : str
+    config : Union[dict, str]
         Path to the configuration file containing at least a
-        ``config_data`` section.
+        ``config_data`` section. Alternatively, it can directly be a
+        dictionary representing the configuration.
 
     Returns
     -------
     dict
-        Log dictionary containing the interpreted data config, dataset
-        filtering results, and the generated log filename.
+        Log dictionary containing the interpreted data configuration,
+        dataset filtering results, and the generated log filename.
+
+    Raises
+    ------
+    ConfigurationError
+        If the configuration file does not contain a ``config_data`` key.
     """
-    # ---------------- Read config file ---------------------
-    config = interpret_config(config_fname)
+    # ---------------- Read configuration file ---------------------
+    config = interpret_config(config)
     check_config(config)
     if "config_data" not in config:
-        raise ValueError("The config file must contain a 'config_data' key.")
+        raise ConfigurationError("The configuration file must contain a 'config_data' key.")
     path_data = config['config_data']['path_data']
     path_res = config['config_data']['path_res']
 
@@ -148,6 +156,8 @@ def re_use_experiment(
     ------
     FileExistsError
         If a file with the expected log filename already exists and cannot be overwritten.
+    ValueError
+        If the experiment log does not contain a CVI or clustering log.
     """
 
     # Check if it is a CVI exp or a clustering exp
@@ -156,7 +166,7 @@ def re_use_experiment(
     elif "log_clustering" in log_exp:
         log_exp_fname = log_exp["log_clustering"]["log_fname"]
     else:
-        raise ValueError("Experiment log must be a CVI log or a clustering log to be reused.")
+        raise ValueError("Experiment log must contain a CVI log or a clustering log to be reused.")
 
     re_use = False
 
@@ -189,7 +199,7 @@ def re_use_experiment(
     return re_use
 
 def create_clusterings(
-    config_fname:str,
+    config:Union[dict, str],
     log_data_fname:Union[str, None] = None,
     re_run:bool = False,
     overwrite:bool = False,
@@ -197,13 +207,14 @@ def create_clusterings(
     """
     Create clustering experiments for each dataset in the log file
 
-    - Extract clustering experiment configuration from the config file
+    - Extract clustering experiment configuration from the configuration
+      file
     - Get list of kept datasets based on log_data
     - for each dataset
         - Load data and labels
         - Get the true clusters from the labels
         - Decide whether whether to use ts_dist based on data shape
-        for each clustering experiment in the config file:
+        for each clustering experiment in the configuration file:
             - instantiate scaler
             - call pycvi generate all clusterings
                 - data
@@ -212,7 +223,8 @@ def create_clusterings(
                 - ts_dist (based on data shape)
                 - model_kw
                 - fit_predict_kw
-                - an instantiated scaler (should be instantiated beforehand)
+                - an instantiated scaler (should be instantiated
+                  beforehand)
                 - verbose
             - save clustering file
                 - clusterings
@@ -221,16 +233,20 @@ def create_clusterings(
 
     Parameters
     ----------
-    config_fname : str
+    config : Union[dict, str]
         Path to the configuration file containing at least a
-        ``config_clustering`` section.
+        ``config_clustering`` section. Alternatively, it can directly be
+        a dictionary representing the configuration.
     log_data_fname : Union[str, None], optional
         Path to an existing data log. When omitted, :func:`prepare_data`
         is called first.
     re_run : bool, optional
-        If True, the experiment will be re-run regardless of its current status.
+        If True, the experiment will be re-run regardless of its current
+        status.
     overwrite : bool, optional
-        If True, the experiment will be overwritten if the existing log is not consistent with the current data file status and clustering configuration.
+        If True, the experiment will be overwritten if the existing log
+        is not consistent with the current data file status and
+        clustering configuration.
 
     Returns
     -------
@@ -246,17 +262,20 @@ def create_clusterings(
     InconsistentLogError
         If the existing data log is not consistent with the current data
         file status.
+    ConfigurationError
+        If the configuration file does not contain a
+        ``config_clustering`` key.
     """
-    # ------------- Read config file and previous log ------------------
+    # ------------- Read configuration file and previous log ------------
     t_start = time.time()
 
-    config = interpret_config(config_fname)
+    config = interpret_config(config)
     check_config(config)
     if "config_clustering" not in config:
-        raise ValueError("The config file must contain a 'config_clustering' key.")
+        raise ConfigurationError("The config file must contain a 'config_clustering' key.")
 
     if log_data_fname is None:
-        log_data = prepare_data(config_fname)
+        log_data = prepare_data(config)
     else:
         log_data = interpret_dict(log_data_fname)
         # Check that the log is consistent with the current state
@@ -292,7 +311,7 @@ def create_clusterings(
 
     # ================ Create clustering experiments =====================
 
-    # Get the clustering experiments configuration from the config file
+    # Get the clustering experiments configuration from the configuration file
     exps_config = get_exp_config(config)
 
     # ------------------ Load datasets ------------------------
@@ -382,7 +401,6 @@ def create_clusterings(
                     k_range = range(*exp_config['k_range'])
                 else:
                     k_range = None
-                    # Convert dict format to match PyCVI
 
                 # Generate all clusterings for the current dataset and exp
                 clusterings = generate_all_clusterings(
@@ -448,7 +466,7 @@ def create_clusterings(
     return log
 
 def compute_CVI_values(
-    config_fname:str,
+    config:Union[dict, str],
     log_clustering_fname:Union[str, None] = None,
     re_run:bool = False,
     overwrite:bool = False,
@@ -458,12 +476,14 @@ def compute_CVI_values(
 
     - Relying on `log-clustering-20XX-XX-XX.json`.
     - Creates a text logfile `log-CVI-20XX-XX-XX.txt`. Fully reads `config-data.json` and `config-clustering.json`, `config-CVI.json` at the very beginning of the logfile.
-    - Creates a json logfile `log-CVI-20XX-XX-XX.json` concatenating the config files used and giving some info about the general results
+    - Creates a json logfile `log-CVI-20XX-XX-XX.json` concatenating the
+      configuration files used and giving some info about the general
+      results
     - One key `config_data` with the corresponding dict
     - One key `log_data` with the corresponding dict
     - One key `config_clustering` with the corresponding dict
     - One key `log_clustering` with the corresponding dict
-    - One key `config_CVI` with the provided config
+    - One key `config_CVI` with the provided configuration
     - One key `log_CVI` with the following keys:
         - `path_CVI` = list of all CVI json files created `[path/to/res/clustering_name/path/to/dataset-CVI.json]`
         - One key `kept_experiments` a list `"path/to/experiment/dataset-clustering.json"`, see `filter_experiments` function
@@ -484,7 +504,7 @@ def compute_CVI_values(
     - `log_experiment`
         - `main_log_fname` (clustering)
         - `log_fname` (-clustering)
-        - exp_name (experiment config)
+        - exp_name (experiment configuration)
         - `ts_dist`
     - `CVI_names`
     - CVI_name
@@ -494,9 +514,10 @@ def compute_CVI_values(
 
     Parameters
     ----------
-    config_fname : str
+    config : Union[dict, str]
         Path to the configuration file containing at least a
-        ``config_CVI`` section.
+        ``config_CVI`` section. Alternatively, it can directly be a
+        dictionary representing the configuration.
     log_clustering_fname : Union[str, None], optional
         Path to an existing clustering log. When omitted,
         :func:`create_clusterings` is called first.
@@ -521,17 +542,17 @@ def compute_CVI_values(
         clustering log are not consistent with the current data file
         status.
     """
-    # ------------- Read config file and previous log ------------------
+    # ------------- Read configuration file and previous log -----------
     t_start = time.time()
 
-    config = interpret_config(config_fname)
+    config = interpret_config(config)
     check_config(config)
     if "config_CVI" not in config:
-        raise ValueError("The config file must contain a 'config_CVI' key.")
+        raise ConfigurationError("The configuration file must contain a 'config_CVI' key.")
 
     if log_clustering_fname is None:
         log_clustering = create_clusterings(
-            config_fname, re_run=re_run, overwrite=overwrite,
+            config, re_run=re_run, overwrite=overwrite,
         )
     else:
         log_clustering = interpret_dict(log_clustering_fname)
@@ -547,7 +568,7 @@ def compute_CVI_values(
     path_res = log_clustering['config_data']['path_res']
 
 
-    # Get the clustering experiments configuration from the config file
+    # Get the clustering experiments configuration from the configuration file
     exps_config = get_exp_config(config)
     CVI_names = list(exps_config["config_CVI"].keys())
 
@@ -579,7 +600,7 @@ def compute_CVI_values(
 
     # ================ Filter experiments ===================
 
-    # Find constraints from config by finding mandatory keys != seed
+    # Find constraints from configuration by finding mandatory keys != seed
     constraint_names = [
         k for k in get_mandatory_keys()['config_CVI']["mandatory"]
         if k != "seed"

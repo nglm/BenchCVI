@@ -12,7 +12,7 @@ from ..config import (
     CONFIG_DATA_BASE, CONFIG_CLUSTERING_BASE,
     CONFIG_CLUSTERING_TIME_SERIES_BASE,
     CONFIG_CVI_BASE, CONFIG_DEFAULT_VALUES, get_exp_config,
-    make_default_config, add_default, check_config,
+    make_base_config, add_default, check_config,
     interpret_config, interpret_config,
     get_mandatory_keys, get_model_ids
 )
@@ -158,10 +158,10 @@ def test_get_mandatory_keys():
     assert "config_clustering" in mandatory_keys
     assert "config_CVI" in mandatory_keys
 
-def test_make_default_config():
+def test_make_base_config():
 
-    dir = "test/test_make_default_config"
-    make_default_config(f"{dir}")
+    dir = "test/test_make_base_config"
+    make_base_config(f"{dir}")
     assert os.path.isfile(f"{dir}/config-data.json")
     assert os.path.isfile(f"{dir}/config-clustering.json")
     assert os.path.isfile(f"{dir}/config-clustering-time_series.json")
