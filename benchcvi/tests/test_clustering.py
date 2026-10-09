@@ -197,7 +197,7 @@ def test_filter_experiments(
 
     # Check that best q_ref and q_best are present
     # TODO: best_q_ref not supported with non k-based experiments
-    assert len(filtered_exp["best_q_ref"]) == 0
+    assert len(filtered_exp["best_q_ref"]) == len(datasets)
     assert len(filtered_exp["best_q_best"]) == len(datasets)
 
     # Check that everything is kept when no constraints are given
@@ -224,7 +224,7 @@ def test_filter_experiments(
 
     # Check that best q_ref and q_best are present
     # TODO: best_q_ref not supported with non k-based experiments
-    assert len(filtered_exp["best_q_ref"]) == 0
+    assert len(filtered_exp["best_q_ref"]) == len(datasets)
     assert len(filtered_exp["best_q_best"]) == len(datasets)
 
     # Check that all datasets are kept

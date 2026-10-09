@@ -9,7 +9,7 @@ _CONFIG_DATA = {
         "path_data" : f"{_PATH_DATA}barton/",
         "path_res" : "test/",
         "max_n_samples": 1000,
-        "max_n_labels": 10,
+        "max_n_labels": 4,
         "max_n_dims": 10,
         "exclude": ["arrhythmia", "2d-4c-no"],
         "include_only": ["artificial/"]
@@ -20,6 +20,7 @@ _CONFIG_DATA_TS = {
     "config_data": {
         "path_data" : f"{_PATH_DATA}UCR/",
         "path_res" : "test/",
+        "max_n_labels": 4,
     },
 }
 

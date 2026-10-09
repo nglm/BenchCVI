@@ -405,6 +405,8 @@ def create_clusterings(
                 # Distinguish between methods based on k and others
                 if "k_range" in exp_config:
                     k_range = range(*exp_config['k_range'])
+                    if max(k_range) < k_ref:
+                        raise ConfigurationError(f"Experiment {exp_name} has a k_range {exp_config['k_range']} that is smaller than the number of clusters in the dataset {d} (k_ref = {k_ref}). Increase k_range or decrease max_n_labels.")
                 else:
                     k_range = None
 
