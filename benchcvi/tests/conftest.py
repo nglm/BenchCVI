@@ -17,9 +17,6 @@ _CONFIG_DATA_TS = {
     "config_data": {
         "path_data" : "example_data/UCR/",
         "path_res" : "test/",
-        "max_n_samples": 1000,
-        "max_n_labels": 10,
-        "max_n_dims": 10,
     },
 }
 
