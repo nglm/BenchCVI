@@ -6,6 +6,7 @@ from copy import deepcopy
 
 from benchcvi.utils import (write_json)
 from benchcvi.log import extract_log_from_text
+from benchcvi.config import interpret_config
 
 from benchcvi.exp import (
     create_clusterings, prepare_data, compute_CVI_values, re_use_experiment
@@ -135,12 +136,16 @@ def test_create_clusterings(
     # Using a configuration as a filename
     log = create_clusterings(config_fname,re_run=True)
 
+    # Add default, etc.
+    interpreted_config = interpret_config(config)
+
     assert isinstance(log, dict)
     assert "config_data" in log
     assert "log_data" in log
     assert "log_clustering" in log
     assert "config_clustering" in log
-    assert log["config_data"] == config["config_data"]
+    assert log["config_data"] == interpreted_config["config_data"]
+    assert log["config_clustering"] == interpreted_config["config_clustering"]
 
     # Make sure that the text log file contain 2 logs and that the last log corresponds to the log dictionary
     l_log_extracted = extract_log_from_text(f"{log['log_clustering']['log_fname']}.txt")
@@ -159,12 +164,16 @@ def test_create_clusterings(
     # Using a configuration as a dict
     log = create_clusterings(config,re_run=True)
 
+    # Add default, etc.
+    interpreted_config = interpret_config(config)
+
     assert isinstance(log, dict)
     assert "config_data" in log
     assert "log_data" in log
     assert "log_clustering" in log
     assert "config_clustering" in log
-    assert log["config_data"] == config["config_data"]
+    assert log["config_data"] == interpreted_config["config_data"]
+    assert log["config_clustering"] == interpreted_config["config_clustering"]
 
     # Make sure that the text log file contain 2 logs and that the last log corresponds to the log dictionary
     l_log_extracted = extract_log_from_text(f"{log['log_clustering']['log_fname']}.txt")
@@ -183,12 +192,16 @@ def test_create_clusterings(
     # Using a configuration as a dict
     log = create_clusterings(config,re_run=True)
 
+    # Add default, etc.
+    interpreted_config = interpret_config(config)
+
     assert isinstance(log, dict)
     assert "config_data" in log
     assert "log_data" in log
     assert "log_clustering" in log
     assert "config_clustering" in log
-    assert log["config_data"] == config["config_data"]
+    assert log["config_data"] == interpreted_config["config_data"]
+    assert log["config_clustering"] == interpreted_config["config_clustering"]
 
     # Make sure that the text log file contain 2 logs and that the last log corresponds to the log dictionary
     l_log_extracted = extract_log_from_text(f"{log['log_clustering']['log_fname']}.txt")
