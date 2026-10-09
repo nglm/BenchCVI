@@ -1,5 +1,255 @@
 {
-  "artificial/2d-3c-no123_data.csv": {
+  "UCR/Beef/Beef_data.npy": {
+    "shape": [
+      29,
+      470,
+      1
+    ],
+    "mean": [
+      -6.363538896119317e-12
+    ],
+    "std": [
+      0.9989356032941067
+    ],
+    "min": [
+      -3.2899733
+    ],
+    "max": [
+      3.3625175
+    ],
+    "n_labels": 5,
+    "datapoints_per_label": [
+      5,
+      6,
+      6,
+      6,
+      6
+    ],
+    "sum_idx_per_label": [
+      10,
+      45,
+      81,
+      117,
+      153
+    ]
+  },
+  "UCR/BeetleFly/BeetleFly_data.npy": {
+    "shape": [
+      19,
+      512,
+      1
+    ],
+    "mean": [
+      -5.0953635682094465e-11
+    ],
+    "std": [
+      0.999022960036976
+    ],
+    "min": [
+      -2.5168099
+    ],
+    "max": [
+      2.5055261
+    ],
+    "n_labels": 2,
+    "datapoints_per_label": [
+      9,
+      10
+    ],
+    "sum_idx_per_label": [
+      36,
+      135
+    ]
+  },
+  "UCR/DodgerLoopDay/DodgerLoopDay_data.npy": {
+    "shape": [
+      77,
+      288,
+      1
+    ],
+    "mean": [
+      20.7598079004329
+    ],
+    "std": [
+      13.102794257660618
+    ],
+    "min": [
+      0.0
+    ],
+    "max": [
+      90.0
+    ],
+    "n_labels": 7,
+    "datapoints_per_label": [
+      11,
+      10,
+      10,
+      11,
+      12,
+      12,
+      11
+    ],
+    "sum_idx_per_label": [
+      55,
+      155,
+      255,
+      396,
+      570,
+      714,
+      781
+    ]
+  },
+  "UCR/DodgerLoopGame/DodgerLoopGame_data.npy": {
+    "shape": [
+      19,
+      288,
+      1
+    ],
+    "mean": [
+      20.88934576023392
+    ],
+    "std": [
+      12.935543532224525
+    ],
+    "min": [
+      0.0
+    ],
+    "max": [
+      61.0
+    ],
+    "n_labels": 2,
+    "datapoints_per_label": [
+      9,
+      10
+    ],
+    "sum_idx_per_label": [
+      36,
+      135
+    ]
+  },
+  "UCR/DodgerLoopWeekend/DodgerLoopWeekend_data.npy": {
+    "shape": [
+      19,
+      288,
+      1
+    ],
+    "mean": [
+      19.614948830409357
+    ],
+    "std": [
+      12.408530186634167
+    ],
+    "min": [
+      0.0
+    ],
+    "max": [
+      61.0
+    ],
+    "n_labels": 2,
+    "datapoints_per_label": [
+      9,
+      10
+    ],
+    "sum_idx_per_label": [
+      36,
+      135
+    ]
+  },
+  "UCR/Missing_value_and_variable_length_datasets_adjusted/DodgerLoopDay/DodgerLoopDay_data.npy": {
+    "shape": [
+      77,
+      288,
+      1
+    ],
+    "mean": [
+      20.7598079004329
+    ],
+    "std": [
+      13.102794257660618
+    ],
+    "min": [
+      0.0
+    ],
+    "max": [
+      90.0
+    ],
+    "n_labels": 7,
+    "datapoints_per_label": [
+      11,
+      10,
+      10,
+      11,
+      12,
+      12,
+      11
+    ],
+    "sum_idx_per_label": [
+      55,
+      155,
+      255,
+      396,
+      570,
+      714,
+      781
+    ]
+  },
+  "UCR/Missing_value_and_variable_length_datasets_adjusted/DodgerLoopGame/DodgerLoopGame_data.npy": {
+    "shape": [
+      19,
+      288,
+      1
+    ],
+    "mean": [
+      20.88934576023392
+    ],
+    "std": [
+      12.935543532224525
+    ],
+    "min": [
+      0.0
+    ],
+    "max": [
+      61.0
+    ],
+    "n_labels": 2,
+    "datapoints_per_label": [
+      9,
+      10
+    ],
+    "sum_idx_per_label": [
+      36,
+      135
+    ]
+  },
+  "UCR/Missing_value_and_variable_length_datasets_adjusted/DodgerLoopWeekend/DodgerLoopWeekend_data.npy": {
+    "shape": [
+      19,
+      288,
+      1
+    ],
+    "mean": [
+      19.614948830409357
+    ],
+    "std": [
+      12.408530186634167
+    ],
+    "min": [
+      0.0
+    ],
+    "max": [
+      61.0
+    ],
+    "n_labels": 2,
+    "datapoints_per_label": [
+      9,
+      10
+    ],
+    "sum_idx_per_label": [
+      36,
+      135
+    ]
+  },
+  "barton/artificial/2d-3c-no123_data.csv": {
     "shape": [
       715,
       2
@@ -32,7 +282,7 @@
       54594
     ]
   },
-  "artificial/2d-4c-no4_data.csv": {
+  "barton/artificial/2d-4c-no4_data.csv": {
     "shape": [
       863,
       2
@@ -67,7 +317,7 @@
       51553
     ]
   },
-  "artificial/2d-4c-no9_data.csv": {
+  "barton/artificial/2d-4c-no9_data.csv": {
     "shape": [
       876,
       2
@@ -102,7 +352,7 @@
       83325
     ]
   },
-  "artificial/2d-4c_data.csv": {
+  "barton/artificial/2d-4c_data.csv": {
     "shape": [
       1261,
       2
@@ -137,7 +387,7 @@
       159929
     ]
   },
-  "artificial/arrhythmia_data.csv": {
+  "barton/artificial/arrhythmia_data.csv": {
     "shape": [
       452,
       262
@@ -1230,7 +1480,7 @@
       2975
     ]
   },
-  "real-world/arrhythmia_data.csv": {
+  "barton/real-world/arrhythmia_data.csv": {
     "shape": [
       452,
       262
@@ -2323,7 +2573,7 @@
       2975
     ]
   },
-  "real-world/balance-scale_data.csv": {
+  "barton/real-world/balance-scale_data.csv": {
     "shape": [
       625,
       4
@@ -2364,7 +2614,7 @@
       64962
     ]
   },
-  "real-world/cpu_data.csv": {
+  "barton/real-world/cpu_data.csv": {
     "shape": [
       209,
       6
@@ -2639,7 +2889,7 @@
       199
     ]
   },
-  "real-world/ecoli_data.csv": {
+  "barton/real-world/ecoli_data.csv": {
     "shape": [
       336,
       7
@@ -2702,7 +2952,7 @@
       16094
     ]
   },
-  "real-world/german_data.csv": {
+  "barton/real-world/german_data.csv": {
     "shape": [
       1000,
       7
@@ -2753,7 +3003,7 @@
       154428
     ]
   },
-  "real-world/glass_data.csv": {
+  "barton/real-world/glass_data.csv": {
     "shape": [
       214,
       9
