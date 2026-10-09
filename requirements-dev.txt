@@ -34,7 +34,7 @@ pandas==3.0.6
     # via aeon
 pluggy==1.6.0
     # via pytest
-pycvi-lib @ git+https://github.com/nglm/pycvi.git@0a35467e0db0876d3cacfd4bdb89d8c876a83fb7
+pycvi-lib @ git+https://github.com/nglm/pycvi.git@22e35380b3d2fa2fe913712142063c36b78b8ecb
     # via benchcvi
 pygments==2.20.0
     # via pytest
@@ -57,7 +57,7 @@ threadpoolctl==3.6.0
     #   scikit-learn
 typing-extensions==4.16.0
     # via aeon
-tzdata==2026.4 ; sys_platform == 'emscripten' or sys_platform == 'win32'
+tzdata==2026.5 ; sys_platform == 'emscripten' or sys_platform == 'win32'
     # via pandas
 wrapt==2.5.0
     # via deprecated

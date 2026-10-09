@@ -188,6 +188,10 @@ _CONFIG_CVI = {
 }
 
 @pytest.fixture
+def path_data():
+    return "./example_data/"
+
+@pytest.fixture
 def config_data():
     return deepcopy(_CONFIG_DATA)
 

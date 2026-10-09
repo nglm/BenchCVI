@@ -10,19 +10,20 @@ from benchcvi.data import (
 )
 from benchcvi.utils import write_json, load_json
 
-path_data = "./example_data/"
 
-def test_find_datasets():
+def test_find_datasets(path_data):
     datasets = find_datasets(path_data)
 
     # Check that we get a matching number of datasets
     assert isinstance(datasets, list)
-    assert len(datasets) == 11
+    assert len(datasets) == 19
 
     # Check that the path is included
-    assert all("artificial/" in d or "real-world/" in d for d in datasets)
+    assert all(
+        "artificial/" in d or "real-world/" in d or "UCR" in d
+        for d in datasets)
 
-def test_load_data_labels():
+def test_load_data_labels(path_data):
     datasets = find_datasets(path_data)
     for d in datasets:
         data, labels = load_data_labels(f"{path_data}{d}")
@@ -34,7 +35,7 @@ def test_load_data_labels():
         # Check that the number of samples in data and labels match
         assert len(data) == len(labels)
 
-def test_filter_datasets():
+def test_filter_datasets(path_data):
     constraints1 = {
         "max_n_samples": 1000,
         "max_n_labels": 10,
@@ -68,8 +69,13 @@ def test_filter_datasets():
 
     # Check that there is no "real-world" in the kept datasets for filtered1
     assert all("real-world/" not in d for d in filtered1["kept_datasets"])
-    # Check that there is real-world in the excluded datasets
-    assert all("real-world/" in d for d in filtered1["dropped_datasets"]["include_only"])
+    # Check that there is no "UCR" in the kept datasets for filtered1
+    assert all("UCR" not in d for d in filtered1["kept_datasets"])
+    # Check that there is real-world or UCR in the excluded datasets
+    assert all(
+        "real-world/" in d or "UCR" in d
+        for d in filtered1["dropped_datasets"]["include_only"]
+    )
 
     # Excluded datasets should be in the dropped datasets for filtered1
     assert all(["arrhythmia" not in d for d in filtered1["kept_datasets"]])
@@ -146,7 +152,7 @@ def test_summary_stats():
     assert np.array_equal(stats["datapoints_per_label"], [1, 2])
     assert np.array_equal(stats["sum_idx_per_label"], [1, 2])
 
-def test_all_summary_stats():
+def test_all_summary_stats(path_data):
     datasets = find_datasets(path_data)
 
     path_test = f"test/test_all_summary_stats"

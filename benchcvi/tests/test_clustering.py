@@ -57,7 +57,7 @@ def test_group_exp_by_dataset(config_clustering):
     config1 = {
         "config_data": {
             "path_data" : "example_data/",
-            "path_res" : "test/test_prepare_data/",
+            "path_res" : "test/test_group_exp_by_dataset/",
         },
         **config_clustering
     }
