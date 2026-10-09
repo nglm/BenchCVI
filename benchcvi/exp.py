@@ -71,6 +71,9 @@ def prepare_data(config:Union[dict, str]) -> dict:
     ------
     ConfigurationError
         If the configuration file does not contain a ``config_data`` key.
+    ValueError
+        If the ``path_data`` given in the configuration contains no
+        datasets with the expected naming convention.
     """
     # ---------------- Read configuration file ---------------------
     config = interpret_config(config)
@@ -102,6 +105,9 @@ def prepare_data(config:Union[dict, str]) -> dict:
 
     # ---------------- Find datasets ------------------------
     datasets = find_datasets(path_data)
+
+    if not datasets:
+        raise ValueError(f"No datasets found in {path_data}. Make sure that the configuration files specify a path_data that contains files with the expected naming convention.")
 
     # --------------- Filter datasets ----------------------
     constraints = config['config_data'].copy()
