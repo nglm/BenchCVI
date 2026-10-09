@@ -2,7 +2,7 @@
 
 import os
 
-from math import exp
+from math import exp, inf
 from pycvi.vi import variation_information
 
 from typing import Tuple, List
@@ -13,8 +13,8 @@ def f_quality(VI: float) -> float:
     """
     Quality of a clustering.
 
-    The quality of a predicted clustering is based on the VI between the
-    true and predicted clusterings. We define the quality as:
+    The quality of a predicted clustering is based on the VI between
+    a reference and predicted clusterings. We define the quality as:
 
     :math:`quality = exp(-2*VI)`
 
@@ -24,8 +24,7 @@ def f_quality(VI: float) -> float:
     Parameters
     ----------
     VI : float
-        The Variation of Information between the true clustering and the
-        predicted clustering
+        The Variation of Information between the 2 clusterings.
 
     Returns
     -------
@@ -35,16 +34,18 @@ def f_quality(VI: float) -> float:
     return exp(-2*VI)
 
 
-def compute_VI_quality(true_clusters, clusterings: dict) -> Tuple[dict, dict]:
+def compute_VI_quality(ref_clusters, clusterings: dict) -> Tuple[dict, dict]:
     """
     Compute VI and quality for each predicted clustering.
 
     Parameters
     ----------
-    true_clusters : array-like
-        The true cluster labels.
+    ref_clusters : array-like
+        The reference clusters.
     clusterings : dict
-        A dictionary of predicted clusterings, where keys are k, the number of clusters, and values are the predicted labels.
+        A dictionary of predicted clusterings, where keys are clustering
+        identifiers (number of clusters or a string id) and values are
+        the predicted labels.
 
     Returns
     -------
@@ -53,18 +54,18 @@ def compute_VI_quality(true_clusters, clusterings: dict) -> Tuple[dict, dict]:
         VI values, and the second contains transformed quality scores.
     """
     # ------------------------ Compute VIs ------------------------------
-    # Compute VI between the true clustering and each clustering
+    # Compute VI between the reference clustering and each clustering
     # obtained with the different clustering methods with the
     # real number of clusters
     VIs = {}
     qualities = {}
 
-    for k, clustering in clusterings.items():
+    for key, clustering in clusterings.items():
         if clustering is None:
-            VIs[k] = None
+            VIs[key] = None
         else:
-            VIs[k] = variation_information(true_clusters, clustering)
-            qualities[k] = f_quality(VIs[k])
+            VIs[key] = variation_information(ref_clusters, clustering)
+            qualities[key] = f_quality(VIs[key])
     return VIs, qualities
 
 
@@ -155,15 +156,21 @@ def filter_experiments(
     """
     Filter experiments (and datasets) based on clustering quality.
 
-    Note that if both "best_q_ref" and "best_q_best" are set to True, then only the experiments that are the best for both true and best qualities will be kept.
+    Note that if both "best_q_ref" and "best_q_best" are set to True,
+    then only the experiments that are the best for both reference and
+    best qualities will be kept.
 
     If you want to be able to filter both based on the best q_best and q_ref
     then you should call this function twice, once with best_q_ref=True and once with best_q_best=True, and then take the intersection of the two sets of kept experiments.
 
     Possible constraints include:
-    - `best_q_ref_only` : bool, optional: Keep only the best clustering method per dataset based on the true quality (default: False)
+    - `best_q_ref_only` : bool, optional: Keep only the best clustering
+    method per dataset based on the reference quality (default: False).
+    Note: TODO: this is working only for k-based clustering
     - `best_q_best_only` : bool, optional: Keep only the best clustering method per dataset based on the best quality (default: False)
-    - `quality_ref_min` : float, optional: Keep only experiments with a quality_ref above a given threshold if given (default: 0)
+    - `quality_ref_min` : float, optional: Keep only experiments with a
+    quality_ref above a given threshold if given (default: 0). Note:
+    TODO: this is working only for k-based clustering
     - `quality_max_min` : float, optional: Keep only experiments with a quality_max above a given threshold if given (default: 0)
 
     Parameters
@@ -180,10 +187,19 @@ def filter_experiments(
         - The first dictionary contains the kept and dropped experiments with reasons for dropping.
             - `kept_experiments`: a list of kept experiment filenames
             - `dropped_experiments`: a dictionary containing the dropped experiments with reasons for dropping
-                - `not_best_q_ref`: a list of dropped experiment filenames whose true quality is not the best for the dataset
-                - `not_best_q_best`: a list of dropped experiment filenames whose best quality is not the best for the dataset
-                - `quality_ref_min`: a list of dropped experiment filenames whose true quality is below the threshold
-                - `quality_max_min`: a list of dropped experiment filenames whose best quality is below the threshold
+                - `not_best_q_ref`: a list of dropped experiment
+                  filenames whose reference quality is not the best for
+                  the dataset. Note: TODO: this is working only for
+                  k-based clustering
+                - `not_best_q_best`: a list of dropped experiment
+                  filenames whose best quality is not the best for the
+                  dataset
+                - `quality_ref_min`: a list of dropped experiment
+                  filenames whose reference quality is below the
+                  threshold. Note: TODO: this is working only for
+                  k-based clustering
+                - `quality_max_min`: a list of dropped experiment
+                  filenames whose best quality is below the threshold
         - The second dictionary contains the kept and dropped datasets.
             - `kept_datasets`: a list of kept dataset names
             - `dropped_datasets`: a list of dropped dataset names
