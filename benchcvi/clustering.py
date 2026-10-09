@@ -213,9 +213,9 @@ def filter_experiments(
     best_q_ref = []
     best_q_best = []
     dropped_exp = {
-        "not_best_q_ref": [],
+        "not_best_q_ref": [],     # TODO: Works only for k-based
         "not_best_q_best": [],
-        "quality_ref_min" : [],
+        "quality_ref_min" : [],   # TODO: Works only for k-based
         "quality_max_min" : [],
     }
 
@@ -225,7 +225,7 @@ def filter_experiments(
     # For each dataset, go through all its experiments and filter
     for dataset, exps in grouped_exp.items():
 
-        # Qualities for true and best clusterings for this dataset
+        # Qualities for reference and best clusterings for this dataset
         qualities_ref = []
         qualities_max = []
         keeps = []
@@ -242,11 +242,15 @@ def filter_experiments(
             k_ref = exp_log["info_dataset"][d]["n_labels"]
             k_q_best = exp_log["log_clustering"]["k_q_best"]
 
-            # Find true and best qualities for this experiment
-            quality_ref = exp_log["log_clustering"]["qualities"][k_ref]
+            # Find ref and best qualities for this experiment
             quality_max = exp_log["log_clustering"]["qualities"][k_q_best]
-            qualities_ref.append(quality_ref)
             qualities_max.append(quality_max)
+            if k_ref in exp_log["log_clustering"]["qualities"]:
+                quality_ref = exp_log["log_clustering"]["qualities"][k_ref]
+                qualities_ref.append(quality_ref)
+            else:
+                quality_ref = float(inf)
+
 
             # Drop based on quality thresholds if constraint is given
             if quality_ref < constraints.get("quality_ref_min", 0):
@@ -260,15 +264,16 @@ def filter_experiments(
 
 
         # Find the best clustering for this dataset
-        best_q_ref_idx = max(enumerate(qualities_ref), key=lambda x: x[1])[0]
-        best_q_ref.append(exps[best_q_ref_idx])
+        if qualities_ref:
+            best_q_ref_idx = max(enumerate(qualities_ref), key=lambda x: x[1])[0]
+            best_q_ref.append(exps[best_q_ref_idx])
 
-        # Drop based on best true quality if constraint is given
-        if constraints.get("best_q_ref_only", False):
-            for i, exp in enumerate(exps):
-                if i != best_q_ref_idx:
-                    dropped_exp["not_best_q_ref"].append(exp)
-                    keeps[i] = False
+            # Drop based on best reference quality if constraint is given
+            if constraints.get("best_q_ref_only", False):
+                for i, exp in enumerate(exps):
+                    if i != best_q_ref_idx:
+                        dropped_exp["not_best_q_ref"].append(exp)
+                        keeps[i] = False
 
         # Find the best clustering for this dataset
         best_q_best_idx = max(enumerate(qualities_max), key=lambda x: x[1])[0]
