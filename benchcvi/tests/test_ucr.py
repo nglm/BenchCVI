@@ -10,7 +10,7 @@ from pathlib import Path
 
 home_dir = Path.home()
 
-PATH_UCR_LOCAL = f"example_data/UCR/"
+PATH_UCR_LOCAL = f"example_data/UCR-raw/"
 
 def test_find_datasets_UCR():
 

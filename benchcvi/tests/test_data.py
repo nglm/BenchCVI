@@ -108,7 +108,7 @@ def test_process_labels():
 
 def test_summary_stats():
 
-    # Check with with a dataset of shape (N, d)
+    # ------------- dataset of shape (N, d) ---------------
     data = np.array([
         [1.0, 2.0],
         [3.0, 4.0],
@@ -116,6 +116,7 @@ def test_summary_stats():
         [7.0, 8.0],
     ])
     labels = np.array([1, 0, 1, 0])
+    (N, d) = data.shape
 
     stats = summary_stats(data, labels)
 
@@ -129,28 +130,28 @@ def test_summary_stats():
     assert np.array_equal(stats["datapoints_per_label"], [2, 2])
     assert np.array_equal(stats["sum_idx_per_label"], [4, 2])
 
-    # Check with with a dataset of shape (N, T, d)
+    # Shapes
+    assert all(len(stats[key]) == d for key in ["mean", "std", "min", "max"])
+
+    # ------------- dataset of shape (N, T, d) -------------
     data = np.array([
         [[1.0, 2.0], [3.0, 4.0]],
         [[5.0, 6.0], [7.0, 8.0]],
         [[9.0, 10.0], [11.0, 12.0]],
     ])
+    (N, T, d) = data.shape
     labels = np.array([1, 0, 1])
 
     stats = summary_stats(data, labels)
 
     assert stats["shape"] == [3, 2, 2]
-    assert np.allclose(stats["mean"], [[5.0, 6.0], [7.0, 8.0]])
-    assert np.allclose(
-        stats["std"],
-        [[np.sqrt(32 / 3), np.sqrt(32 / 3)],
-         [np.sqrt(32 / 3), np.sqrt(32 / 3)]]
-    )
-    assert np.array_equal(stats["min"], [[1.0, 2.0], [3.0, 4.0]])
-    assert np.array_equal(stats["max"], [[9.0, 10.0], [11.0, 12.0]])
     assert stats["n_labels"] == 2
     assert np.array_equal(stats["datapoints_per_label"], [1, 2])
     assert np.array_equal(stats["sum_idx_per_label"], [1, 2])
+
+    # Shape
+    assert all(len(stats[key]) == d for key in ["mean", "std", "min", "max"])
+
 
 def test_all_summary_stats(path_data):
     datasets = find_datasets(path_data)

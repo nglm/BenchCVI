@@ -52,18 +52,43 @@ def test_decompose_exp_fnames():
     output = decompose_exp_fnames(exp_fnames)
     assert output == expected_output
 
-def test_group_exp_by_dataset(config_clustering):
+def test_group_exp_by_dataset(
+    config_data, config_clustering, config_data_ts, config_clustering_ts,
+    path_test,
+):
 
-    config1 = {
-        "config_data": {
-            "path_data" : "example_data/",
-            "path_res" : "test/test_group_exp_by_dataset/",
-        },
+    # ----------------- static data --------------------
+    config = {
+        **config_data,
         **config_clustering
     }
+    config["config_data"]["path_res"] = f"{path_test}test_group_exp_by_dataset/"
 
-    config1 = interpret_config(config1)
-    log = create_clusterings(config1, re_run=True)
+    config = interpret_config(config)
+    log = create_clusterings(config, re_run=True)
+
+    exp = log["log_clustering"]["path_exp"]
+    datasets = log["log_data"]["kept_datasets"]
+
+    grouped_exp = group_exp_by_dataset(exp)
+
+    # Is dict
+    assert isinstance(grouped_exp, dict)
+    # Each dataset is represented
+    assert all(d in grouped_exp for d in datasets)
+    assert len(grouped_exp) == len(datasets)
+    # Each experiment is represented
+    assert all(any(exp in grouped_exp[d] for d in datasets) for exp in exp)
+
+    # ----------------- time-series data --------------------
+    config = {
+        **config_data_ts,
+        **config_clustering_ts
+    }
+    config["config_data"]["path_res"] = f"{path_test}test_group_exp_by_dataset/"
+
+    config = interpret_config(config)
+    log = create_clusterings(config, re_run=True)
 
     exp = log["log_clustering"]["path_exp"]
     datasets = log["log_data"]["kept_datasets"]
@@ -81,19 +106,19 @@ def test_group_exp_by_dataset(config_clustering):
 
 def test_filter_experiments(
     config_data_ts, config_clustering_ts,
-    config_data, config_clustering_mixed
+    config_data, config_clustering_mixed, path_test
 ):
 
 
     # ====================== K-BASED, TS ==============================
-    config1 = {
+    config = {
         **config_data_ts,
         **config_clustering_ts
     }
-    config1["config_data"]["path_res"] = "test/test_filter_experiments/"
+    config["config_data"]["path_res"] = f"{path_test}test_filter_experiments/"
 
-    config1 = interpret_config(config1)
-    log = create_clusterings(config1, re_run=True)
+    config = interpret_config(config)
+    log = create_clusterings(config, re_run=True)
 
     exp = log["log_clustering"]["path_exp"]
     datasets = log["log_data"]["kept_datasets"]
@@ -148,14 +173,14 @@ def test_filter_experiments(
     assert len(filtered_exp["kept_experiments"]) == len(datasets)
 
     # ====================== NOT K-BASED ==============================
-    config1 = {
+    config = {
         **config_data,
         **config_clustering_mixed
     }
-    config1["config_data"]["path_res"] = "test/test_filter_experiments/"
+    config["config_data"]["path_res"] = f"{path_test}test_filter_experiments/"
 
-    config1 = interpret_config(config1)
-    log = create_clusterings(config1, re_run=True)
+    config = interpret_config(config)
+    log = create_clusterings(config, re_run=True)
 
     exp = log["log_clustering"]["path_exp"]
     datasets = log["log_data"]["kept_datasets"]

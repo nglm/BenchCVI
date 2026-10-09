@@ -1,9 +1,12 @@
 import pytest
 from copy import deepcopy
 
+_PATH_DATA = "example_data/formatted/"
+_PATH_TEST = "test/"
+
 _CONFIG_DATA = {
     "config_data": {
-        "path_data" : "example_data/",
+        "path_data" : f"{_PATH_DATA}barton/",
         "path_res" : "test/",
         "max_n_samples": 1000,
         "max_n_labels": 10,
@@ -15,7 +18,7 @@ _CONFIG_DATA = {
 
 _CONFIG_DATA_TS = {
     "config_data": {
-        "path_data" : "example_data/UCR/",
+        "path_data" : f"{_PATH_DATA}UCR/",
         "path_res" : "test/",
     },
 }
@@ -187,9 +190,14 @@ _CONFIG_CVI = {
   }
 }
 
+
+@pytest.fixture
+def path_test():
+    return _PATH_TEST
+
 @pytest.fixture
 def path_data():
-    return "./example_data/"
+    return _PATH_DATA
 
 @pytest.fixture
 def config_data():
@@ -210,7 +218,6 @@ def config_clustering_ts():
 @pytest.fixture
 def config_clustering_mixed():
     return deepcopy(_CONFIG_CLUSTERING_MIXED)
-
 
 @pytest.fixture
 def config_cvi():

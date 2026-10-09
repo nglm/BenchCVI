@@ -378,7 +378,10 @@ def summary_stats(data: np.ndarray, labels: np.ndarray) -> dict:
     Parameters
     ----------
     data : np.ndarray
-        The input data array.
+        The input data array, either of shape ``(N, T, d)`` or ``(N,
+        d)``, where N is the number of samples, T is the number of time
+        steps (for time series data), and d is the number of
+        dimensions/features.
     labels : np.ndarray
         The corresponding labels array.
 
@@ -387,10 +390,10 @@ def summary_stats(data: np.ndarray, labels: np.ndarray) -> dict:
     dict
         A dictionary containing summary statistics of the dataset:
         - "shape": Shape of the data array.
-        - "mean": Mean of the data along the first axis.
-        - "std": Standard deviation of the data along the first axis.
-        - "min": Minimum values of the data along the first axis.
-        - "max": Maximum values of the data along the first axis.
+        - "mean": Mean of the data, List[float], of length d.
+        - "std": Standard deviation of the data, List[float], of length d.
+        - "min": Minimum values of the data, List[float], of length d.
+        - "max": Maximum values of the data, List[float], of length d.
         - "n_labels": Number of unique labels.
         - "datapoints_per_label": Count of datapoints for each unique label.
         - "sum_idx_per_label": Sum of indices for each unique label.
@@ -401,13 +404,14 @@ def summary_stats(data: np.ndarray, labels: np.ndarray) -> dict:
         label_indices[labels == label].sum()
         for label in unique_labels
     ])
+    data_reshaped = data.reshape(-1, data.shape[-1])
 
     stats = {
         "shape": list(np.shape(data)),
-        "mean": np.mean(data, axis=0).tolist(),
-        "std": np.std(data, axis=0).tolist(),
-        "min": np.amin(data, axis=0).tolist(),
-        "max": np.amax(data, axis=0).tolist(),
+        "mean": np.mean(data_reshaped, axis=0).tolist(),
+        "std": np.std(data_reshaped, axis=0).tolist(),
+        "min": np.amin(data_reshaped, axis=0).tolist(),
+        "max": np.amax(data_reshaped, axis=0).tolist(),
         "n_labels": len(unique_labels),
         "datapoints_per_label": label_counts.tolist(),
         "sum_idx_per_label": index_sums.tolist(),
