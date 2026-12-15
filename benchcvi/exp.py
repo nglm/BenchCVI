@@ -92,7 +92,7 @@ def prepare_data(config: dict[str, Any] | str) -> dict[str, Any]:
 
     # ----------- Prepare current log files ------------------
     full_date = datetime.today().strftime('%Y-%m-%d--%H-%M-%S')
-    log_fname = f'{path_res}log-data-{full_date}'
+    log_fname = str(Path(path_res) / f"log-data-{full_date}")
 
     p = Path(log_fname)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -312,7 +312,7 @@ def create_clusterings(
 
     # ----------- Prepare current log files ---------------------
     full_date = datetime.today().strftime('%Y-%m-%d--%H-%M-%S')
-    log_fname = f'{path_res}log-clustering-{full_date}'
+    log_fname = str(Path(path_res) / f"log-clustering-{full_date}")
 
     p = Path(log_fname)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -344,7 +344,7 @@ def create_clusterings(
     for d in path_datasets:
 
         # Load dataset, labels and true clustering
-        data, labels = load_data_labels(f"{path_data}{d}")
+        data, labels = load_data_labels(str(Path(path_data) / d))
         if len(data.shape) == 2:
             (N, D) = data.shape
             T = 1
@@ -367,7 +367,9 @@ def create_clusterings(
 
             # ----------- Prepare clustering log --------------
 
-            log_exp_fname = f"{path_res}{exp_name}/{d}-clustering.json"
+            log_exp_fname = str(
+                Path(path_res) / exp_name / f"{d}-clustering.json"
+            )
 
             # Fill what we can in the log exp (to then do consistency checks)
             log_exp = {
@@ -620,7 +622,7 @@ def compute_CVI_values(
 
     # ----------- Prepare current log files ---------------------
     full_date = datetime.today().strftime('%Y-%m-%d--%H-%M-%S')
-    log_fname = f'{path_res}log-CVI-{full_date}'
+    log_fname = str(Path(path_res) / f"log-CVI-{full_date}")
 
     p = Path(log_fname)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -668,7 +670,7 @@ def compute_CVI_values(
     # and we would have to load the data and labels for each experiment
     for d, experiments in grouped_exp.items():
 
-        data, labels = load_data_labels(f"{path_data}{d}")
+        data, labels = load_data_labels(str(Path(path_data) / d))
         k_ref = len(np.unique(labels))
 
         print(f"\n ======== DATASET {d} | k_ref = {k_ref} ========== ")
@@ -700,7 +702,9 @@ def compute_CVI_values(
                 scaler = scaler_class(**scaler_kw)
 
             # ----------- Prepare CVI log --------------
-            log_cvi_fname = f"{path_res}{exp_name}/{d}-CVI.json"
+            log_cvi_fname = str(
+                Path(path_res) / exp_name / f"{d}-CVI.json"
+            )
 
             log_cvi = {
                 **log_exp,

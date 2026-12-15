@@ -1,8 +1,8 @@
 """Helpers for downloading and converting Barton benchmark datasets."""
 
 import io
-import os
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -266,7 +266,7 @@ def save_data_labels_from_github(
     None
         This function writes CSV files to disk and returns nothing.
     """
-    os.makedirs(path_data, exist_ok=True)
+    Path(path_data).mkdir(parents=True, exist_ok=True)
     if save_kwargs is None:
         save_kwargs = {}
 
@@ -275,11 +275,14 @@ def save_data_labels_from_github(
             fname=d, url=f"{URL_ROOT}{data_source}/"
         )
 
+        # ".with_suffix("")" just removes the file extension
+        dataset_stem = Path(d).with_suffix("")
+
         np.savetxt(
-            f"{path_data}{d}_data.csv".replace(".arff", ""),
+            Path(path_data) / f"{dataset_stem}_data.csv",
             data, **save_kwargs
         )
         np.savetxt(
-            f"{path_data}{d}_labels.csv".replace(".arff", ""),
+            Path(path_data) / f"{dataset_stem}_labels.csv",
             labels, **save_kwargs
         )

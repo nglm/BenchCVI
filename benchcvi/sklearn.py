@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 from numpy.typing import NDArray
 from sklearn import datasets
@@ -84,7 +86,7 @@ def showcase(
             data = StandardScaler().fit_transform(data)
 
         if path_data:
-            save_data_labels(data, labels, f"{path_data}/{name}")
+            save_data_labels(data, labels, str(Path(path_data) / name))
 
         res.append((data, labels))
 

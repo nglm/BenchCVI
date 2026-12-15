@@ -278,7 +278,7 @@ def filter_datasets(
 
     for dataset in datasets:
         # Load the dataset to get its properties
-        data, labels = load_data_labels(f"{path_data}{dataset}")
+        data, labels = load_data_labels(str(Path(path_data) / dataset))
 
         data_shape = data.shape
         n_samples = data_shape[0]
@@ -446,7 +446,7 @@ def all_summary_stats(
     """
     all_stats = {}
     for dataset in datasets:
-        data, labels = load_data_labels(f"{path_data}{dataset}")
+        data, labels = load_data_labels(str(Path(path_data) / dataset))
         all_stats[dataset] = summary_stats(data, labels)
     return all_stats
 

@@ -18,9 +18,13 @@ def test_find_datasets_UCR():
     datasets = find_datasets_UCR(
         path_ucr=PATH_UCR_LOCAL, with_ill_formated=True
     )
+    datasets_without_trailing_separator = find_datasets_UCR(
+        path_ucr=PATH_UCR_LOCAL.rstrip("/"), with_ill_formated=True
+    )
     assert isinstance(datasets, list)
     assert all(isinstance(d, str) for d in datasets)
     assert len(datasets) == 7
+    assert set(datasets_without_trailing_separator) == set(datasets)
 
     # With only valid datasets
     datasets = find_datasets_UCR(

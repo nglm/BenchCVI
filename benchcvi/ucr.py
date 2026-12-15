@@ -43,10 +43,8 @@ def find_datasets_UCR(
     - recursively go through the given folder
     - finds files that ends with `_TRAIN.tsv`
     - extract the dataset name from the data file
-    - returns a list of dataset names as ``[full/path/to/DATASET]``
-      without the `_train.tsv`
-
-    This will give the full path to the dataset, containing `path_ucr` as well
+    - returns dataset paths relative to ``path_ucr`` without the
+      ``_TRAIN.tsv`` suffix
 
     Parameters
     ----------
@@ -83,9 +81,8 @@ def find_datasets_UCR(
             ) or not any(ill in d for ill in ILL_FORMATED)
         ]
 
-    # Remove common path_ucr from all dataset names
-    common_path = os.path.commonpath(datasets)
-    datasets = [d.replace(common_path, "") for d in datasets]
+    # Return paths relative to the supplied UCR root.
+    datasets = [os.path.relpath(d, path_ucr) for d in datasets]
 
     return datasets
 
@@ -118,15 +115,17 @@ def save_data_labels_UCR(
     for fname in fnames:
 
         # Get data and labels from the original UCR dataset folder
-        data, labels = get_data_labels_UCR(f"{path_ucr}{fname}_TRAIN.tsv")
+        original_dataset_path = str(Path(path_ucr) / f"{fname}_TRAIN.tsv")
+        data, labels = get_data_labels_UCR(original_dataset_path)
 
         # Prepare destination
-        p = Path(f"{path_data}{fname}_data.npy")
-        p.parent.mkdir(parents=True, exist_ok=True)
+        data_path = Path(path_data) / f"{fname}_data.npy"
+        labels_path = Path(path_data) / f"{fname}_labels.npy"
+        data_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Save labels and data to npy files in the destination folder
-        np.save(f"{path_data}{fname}_labels.npy", labels)
-        np.save(f"{path_data}{fname}_data.npy", data)
+        np.save(labels_path, labels)
+        np.save(data_path, data)
 
 def get_data_labels_UCR(
     fname: str,

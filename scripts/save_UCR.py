@@ -17,7 +17,7 @@ from pathlib import Path
 
 home_dir = Path.home()
 
-PATH_UCR_LOCAL = f"{home_dir}/Documents/Syncthing/Data/UCR/UCRArchive_2018/"
+PATH_UCR_LOCAL = home_dir / "Documents/Syncthing/Data/UCR/UCRArchive_2018"
 
 
 from benchcvi.ucr import (
@@ -25,31 +25,31 @@ from benchcvi.ucr import (
 )
 from benchcvi.data import write_list_datasets
 
-PATH_DATA = f"{home_dir}/Documents/Syncthing/Data/ClusterExp-restart2026/UCR/"
+PATH_DATA = home_dir / "Documents/Syncthing/Data/ClusterExp-restart2026/UCR"
 
 # ---------------- Lists of datasets from Local ------------
 # Getting the lists of datasets from GitHub
 all_datasets = find_datasets_UCR(
-    path_ucr=PATH_UCR_LOCAL, with_ill_formated=True
+    path_ucr=str(PATH_UCR_LOCAL), with_ill_formated=True
 )
 valid_datasets = find_datasets_UCR(
-    path_ucr=PATH_UCR_LOCAL, with_ill_formated=False
+    path_ucr=str(PATH_UCR_LOCAL), with_ill_formated=False
 )
 
 # Saving the lists of datasets to text files
 write_list_datasets(
-    f"{PATH_DATA}datasets-all.txt", all_datasets
+    str(PATH_DATA / "datasets-all.txt"), all_datasets
 )
 write_list_datasets(
-    f"{PATH_DATA}datasets-valid.txt", valid_datasets
+    str(PATH_DATA / "datasets-valid.txt"), valid_datasets
 )
 
 
 # ---------------- Save locally data and labels ------------
 save_data_labels_UCR(
     fnames=valid_datasets,
-    path_ucr=PATH_UCR_LOCAL,
-    path_data=f"{PATH_DATA}",
+    path_ucr=str(PATH_UCR_LOCAL),
+    path_data=str(PATH_DATA),
 )
 
 

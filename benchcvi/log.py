@@ -286,8 +286,9 @@ def consistent_log_data(
 
     # -------------- Check that all dataset files exist ----------------
     for d in log["log_data"]["kept_datasets"]:
-        if not os.path.isfile(f"{path_data}{d}"):
-            raise InconsistentLogError(f"Dataset file {path_data}{d} does not exist but is referenced in the log {log["log_filename"]}")
+        path_dataset = Path(path_data) / d
+        if not path_dataset.is_file():
+            raise InconsistentLogError(f"Dataset file {path_dataset} does not exist but is referenced in the log {log["log_filename"]}")
 
     # ------- Check that summary stats in log_data are consistent -------
 

@@ -81,7 +81,10 @@ def test_re_use_experiment():
 
 def test_prepare_data(config_data):
 
-    config_data["config_data"]["path_res"] = "test/test_prepare_data/"
+    config_data["config_data"]["path_data"] = (
+        config_data["config_data"]["path_data"].rstrip("/\\")
+    )
+    config_data["config_data"]["path_res"] = "test/test_prepare_data"
     dir = "test/test_prepare_data"
     config_fname = f"{dir}/config.json"
     write_json(config_fname, config_data)
@@ -130,7 +133,10 @@ def test_create_clusterings(
         **config_data,
         **config_clustering
     }
-    config["config_data"]["path_res"] = f"{dir}/"
+    config["config_data"]["path_data"] = (
+        config["config_data"]["path_data"].rstrip("/\\")
+    )
+    config["config_data"]["path_res"] = dir
     write_json(config_fname, config)
 
     # Using a configuration as a filename
@@ -159,7 +165,10 @@ def test_create_clusterings(
         **config_data,
         **config_clustering_mixed
     }
-    config["config_data"]["path_res"] = f"{dir}/"
+    config["config_data"]["path_data"] = (
+        config["config_data"]["path_data"].rstrip("/\\")
+    )
+    config["config_data"]["path_res"] = dir
 
     # Using a configuration as a dict
     log = create_clusterings(config,re_run=True)
@@ -187,7 +196,10 @@ def test_create_clusterings(
         **config_data_ts,
         **config_clustering_ts
     }
-    config["config_data"]["path_res"] = f"{dir}/"
+    config["config_data"]["path_data"] = (
+        config["config_data"]["path_data"].rstrip("/\\")
+    )
+    config["config_data"]["path_res"] = dir
 
     # Using a configuration as a dict
     log = create_clusterings(config,re_run=True)
@@ -233,7 +245,10 @@ def test_compute_CVI_values(
     configs = [config_barton, config_ucr]
 
     for config in configs:
-        config["config_data"]["path_res"] = f"{dir}/"
+        config["config_data"]["path_data"] = (
+            config["config_data"]["path_data"].rstrip("/\\")
+        )
+        config["config_data"]["path_res"] = dir
 
         # Add default, etc.
         interpreted_config = interpret_config(config)
