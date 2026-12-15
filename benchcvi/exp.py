@@ -419,6 +419,7 @@ def create_clusterings(
                     scaler=scaler,
                     model_kw=model_kw,
                     fit_predict_kw=exp_config['fit_predict_kw'],
+                    force_cluster_all=True,
                     verbose=1,
                 )
 
