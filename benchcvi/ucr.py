@@ -5,18 +5,16 @@ import numpy as np
 import os
 from pathlib import Path
 
-from typing import List, Dict, Tuple, Union
+from .data import DataArray, LabelArray, process_labels
 
-from .data import process_labels
-
-ILL_FORMATED = [
+ILL_FORMATED: list[str] = [
     "DodgerLoopDay", "DodgerLoopGame", "DodgerLoopWeekend",
     "MelbournePedestrian", "AllGestureWiimoteX", "AllGestureWiimoteY",
     "AllGestureWiimoteZ", "GestureMidAirD1", "GestureMidAirD2",
     "GestureMidAirD3", "GesturePebbleZ1", "GesturePebbleZ2",
     "PickupGestureWiimoteZ", "PLAID", "ShakeGestureWiimoteZ",
 ]
-ILL_FORMATED_DIR = "Missing_value_and_variable_length_datasets_adjusted/"
+ILL_FORMATED_DIR: str = "Missing_value_and_variable_length_datasets_adjusted/"
 
 # # Too many labels
 # # (More than 20 in non-time series data, more than 15 in UCR)
@@ -36,9 +34,9 @@ ILL_FORMATED_DIR = "Missing_value_and_variable_length_datasets_adjusted/"
 # ]
 
 def find_datasets_UCR(
-    path_ucr:str,
-    with_ill_formated:bool = False,
-) -> List[str]:
+    path_ucr: str,
+    with_ill_formated: bool = False,
+) -> list[str]:
     """
     Find UCR datasets in a given folder.
 
@@ -61,7 +59,7 @@ def find_datasets_UCR(
 
     Returns
     -------
-    List[str]
+    list[str]
         List of dataset names found in the folder.
     """
     datasets = []
@@ -92,7 +90,7 @@ def find_datasets_UCR(
     return datasets
 
 def save_data_labels_UCR(
-    fnames: List[str],
+    fnames: list[str],
     path_ucr: str = "",
     path_data: str = "",
 ) -> None:
@@ -132,7 +130,7 @@ def save_data_labels_UCR(
 
 def get_data_labels_UCR(
     fname: str,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[DataArray, LabelArray]:
     """
     Load a UCR training split and return reshaped data with labels.
 

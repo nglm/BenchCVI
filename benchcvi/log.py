@@ -3,14 +3,12 @@ Module for logs and log checks
 """
 
 import numpy as np
-from numpy.typing import NDArray
 import os
 import json
 from pathlib import Path
 from datetime import datetime
 from copy import deepcopy
-
-from typing import List, Dict, Tuple, Union, Any
+from typing import Any
 
 from .utils import interpret_dict, simplify_dict
 from .exceptions import InconsistentLogError
@@ -33,8 +31,8 @@ def save_log(
         Target file path for the log file, typically a ``.json`` filename.
     log_dict : dict[str, Any]
         Dictionary of log metadata to serialize. Typical keys include run
-        parameters, status flags, and summary values. The ``log_filename`` key
-        is added or updated before writing.
+        parameters, status flags, and summary values. The input dictionary is
+        updated with ``log_filename`` before writing.
     overwrite : bool, default=False
         Whether to overwrite an existing log file at ``log_fname``.
     add_date : bool, default=True
@@ -107,7 +105,7 @@ def save_log(
 
 
 def print_log(
-        log:dict,
+        log: dict[str, Any],
     ) -> None:
     """
     Print a log dictionary in a readable text block.
@@ -135,7 +133,7 @@ def print_log(
     print(f"END LOG")
     print(f"\n└─{'─'*70}─┘", flush=True)
 
-def extract_log_from_text(fname) -> list[dict]:
+def extract_log_from_text(fname: str) -> list[dict[str, Any]]:
     """
     Extract log dicts from a log text file.
 
@@ -152,7 +150,7 @@ def extract_log_from_text(fname) -> list[dict]:
 
     Returns
     -------
-    list[dict]
+    list[dict[str, Any]]
         Log dictionaries extracted from the text file, in the order in
         which they appear.
     """
@@ -169,18 +167,20 @@ def extract_log_from_text(fname) -> list[dict]:
     return l_logs
 
 
-def extract_keys_from_log(log: Union[dict, str]) -> dict:
+def extract_keys_from_log(
+    log: dict[str, Any] | str,
+) -> dict[str, Any]:
     """
     Extract the keys from a log dictionary or a log JSON file.
 
     Parameters
     ----------
-    log : Union[dict, str]
+    log : dict[str, Any] or str
         Log dictionary or path to a log JSON file.
 
     Returns
     -------
-    dict
+    dict[str, Any]
         Dictionary containing the keys of the log dictionary, with nested
         dictionaries for nested keys.
     """
@@ -196,25 +196,25 @@ def extract_keys_from_log(log: Union[dict, str]) -> dict:
     return keys
 
 def consistent_data_summary_stats(
-        stats1:dict,
-        stats2:dict,
-        log_filename: str = None,
-        dataset_name :str = None,
-    ):
+        stats1: dict[str, Any],
+        stats2: dict[str, Any],
+        log_filename: str | None = None,
+        dataset_name: str | None = None,
+    ) -> None:
     """
-    Check that 2 (current, log) data summary statistics are consistent
+    Check that current and logged dataset summary statistics are consistent.
 
     Some values should be equal and some should be close enough.
 
     Parameters
     ----------
-    stats1 : dict
+    stats1 : dict[str, Any]
         Current data summary statistics.
-    stats2 : dict
+    stats2 : dict[str, Any]
         Log data summary statistics.
-    log_filename : str, optional
+    log_filename : str or None, optional
         Name of the log file.
-    dataset_name : str, optional
+    dataset_name : str or None, optional
         Name of the dataset.
 
     Raises
@@ -258,22 +258,22 @@ def consistent_data_summary_stats(
             raise InconsistentLogError(msg)
 
 def consistent_log_data(
-    log: dict,
-    summary_stats: dict = None,
-) -> dict:
+    log: dict[str, Any],
+    summary_stats: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
     """
     Check if a log data is consistent with the current state of the data files.
 
     Parameters
     ----------
-    log : dict
+    log : dict[str, Any]
         Log dictionary containing information about the datasets and their summary statistics.
-    summary_stats : dict, optional
+    summary_stats : dict[str, dict[str, Any]] or None, optional
         Precomputed summary statistics for the datasets. If not provided, they will be computed from the current data files.
 
     Return
     ------
-    dict
+    dict[str, dict[str, Any]]
         The summary statistics for the datasets, either provided or computed.
 
     Raises
@@ -307,20 +307,24 @@ def consistent_log_data(
     return summary_stats
 
 def consistent_log_clustering(
-    log: dict,
+    log: dict[str, Any],
 ) -> None:
     """
     Check if a log clustering is consistent with the current state of
     the clustering experiment files.
 
-    This function should be called after having called consistent_log_data
+    Call this function only after havung called :func:`consistent_log_data`.
 
     Parameters
     ----------
-    log : dict
+    log : dict[str, Any]
         Log dictionary containing information about the datasets and their summary statistics.
 
-    Raises an InconsistentLogError if any inconsistency is found.
+    Raises
+    ------
+    InconsistentLogError
+        If an experiment file is missing or its dataset summary differs
+        from the aggregate data log.
     """
 
     # -------------- Check that all experiment files exist ----------------
@@ -341,7 +345,7 @@ def consistent_log_clustering(
 
 
 def consistent_log_exp(
-    log1:dict, log2: dict
+    log1: dict[str, Any], log2: dict[str, Any]
 ) -> bool:
     """
     Compare a saved log file (log2) with the current experiment (log1).
@@ -358,9 +362,9 @@ def consistent_log_exp(
 
     Parameters
     ----------
-    log1 : dict
+    log1 : dict[str, Any]
         Current experiment log dictionary.
-    log2 : dict
+    log2 : dict[str, Any]
         Saved log dictionary to compare against.
 
     Returns
@@ -379,18 +383,18 @@ def consistent_log_exp(
 
     # ------------------- Dataset consistency -----------------------
     # First pop data summary stats to treat them separately
-    # because of the difference between "is_close" and exact comparison
+    # because numerical summaries use a tolerance while other values compare exactly.
     stats1 = new_log["info_dataset"].pop(d)
     stats2 = saved_log["info_dataset"].pop(d)
 
-    # Check that summary stats are equal between the 2 log exp
+    # Check summary statistics, allowing the configured numeric tolerance.
     try:
         consistent_data_summary_stats(
             stats1, stats2,
             log_filename=saved_log["log_filename"],
             dataset_name=d
         )
-    except InconsistentLogError as e:
+    except InconsistentLogError:
         is_equal = False
 
     if new_log["info_dataset"] != saved_log["info_dataset"]:

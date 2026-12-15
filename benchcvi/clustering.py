@@ -1,11 +1,10 @@
-"""Helpers for running and filtering and analysing clustering experiments."""
+"""Helpers for running and filtering clustering experiments."""
 
 import os
 
 from math import exp, inf
 from pycvi.vi import variation_information
-
-from typing import Tuple, List
+from typing import Any, Union
 
 from .utils import interpret_dict
 
@@ -34,7 +33,10 @@ def f_quality(VI: float) -> float:
     return exp(-2*VI)
 
 
-def compute_VI_quality(ref_clusters, clusterings: dict) -> Tuple[dict, dict]:
+def compute_VI_quality(
+    ref_clusters: Any,
+    clusterings: dict[Any, Any],
+) -> tuple[dict[Any, float | None], dict[Any, float]]:
     """
     Compute VI and quality for each predicted clustering.
 
@@ -42,16 +44,16 @@ def compute_VI_quality(ref_clusters, clusterings: dict) -> Tuple[dict, dict]:
     ----------
     ref_clusters : array-like
         The reference clusters.
-    clusterings : dict
+    clusterings : dict[Any, Any]
         A dictionary of predicted clusterings, where keys are clustering
         identifiers (number of clusters or a string id) and values are
         the predicted labels.
 
     Returns
     -------
-    Tuple[dict, dict]
+    tuple[dict[Any, float | None], dict[Any, float]]
         Two dictionaries keyed like ``clusterings``: the first contains
-        VI values, and the second contains transformed quality scores.
+        VI values, and the second contains quality scores.
     """
     # ------------------------ Compute VIs ------------------------------
     # Compute VI between the reference clustering and each clustering
@@ -71,8 +73,8 @@ def compute_VI_quality(ref_clusters, clusterings: dict) -> Tuple[dict, dict]:
 
 
 def decompose_exp_fnames(
-        exp_fnames: List[str],
-    ) -> List[Tuple[str, str]]:
+        exp_fnames: list[str],
+    ) -> list[tuple[str, str]]:
     """
     From a list of experiment filenames to clustering methods and datasets.
 
@@ -91,7 +93,7 @@ def decompose_exp_fnames(
 
     Returns
     -------
-    List[Tuple[str, str]]
+    list[tuple[str, str]]
         A list of tuples containing the clustering methods and datasets.
     """
 
@@ -100,8 +102,7 @@ def decompose_exp_fnames(
     result = []
 
     for fname in exp_fnames:
-        # 1: remove path_res with split(path_res)[-1]
-        # 2. and the "/" between path_res and the rest of the path [1:]
+        # Remove the common result root, then its separator, from the path.
         no_path_res = fname.split(path_res)[-1][1:]
 
         clustering_method, path_fname = no_path_res.split("/", 1)
@@ -112,7 +113,7 @@ def decompose_exp_fnames(
         result.append((clustering_method, path_dataset))
     return result
 
-def group_exp_by_dataset(exp_fnames: List[str]) -> dict:
+def group_exp_by_dataset(exp_fnames: list[str]) -> dict[str, list[str]]:
     """
     Group experiments by dataset.
 
@@ -130,7 +131,8 @@ def group_exp_by_dataset(exp_fnames: List[str]) -> dict:
     Returns
     -------
     dict
-        A dictionary where keys are datasets and values are lists of experiment filenames.
+        A dictionary where keys are datasets and values are sorted lists
+        of experiment filenames.
     """
     # decompose experiments (clustering_method, path_dataset)
     decomposed_exp = decompose_exp_fnames(exp_fnames)
@@ -150,9 +152,9 @@ def group_exp_by_dataset(exp_fnames: List[str]) -> dict:
     return grouped_exp
 
 def filter_experiments(
-        exp_fnames: List[str],
-        **constraints,
-    ) -> Tuple[dict, dict]:
+        exp_fnames: list[str],
+        **constraints: Any,
+    ) -> tuple[dict[str, Any], dict[str, list[str]]]:
     """
     Filter experiments (and datasets) based on clustering quality.
 
@@ -175,14 +177,14 @@ def filter_experiments(
 
     Parameters
     ----------
-    exp_fnames : list
+    exp_fnames : list[str]
         A list of experiment filenames.
     **constraints : dict
         Constraints to filter experiments.
 
     Returns
     -------
-    Tuple[dict, dict]
+    tuple[dict[str, Any], dict[str, list[str]]]
         A tuple containing two dictionaries:
         - The first dictionary contains the kept and dropped experiments with reasons for dropping.
             - `kept_experiments`: a list of kept experiment filenames
@@ -233,7 +235,7 @@ def filter_experiments(
         # Go through all experiments for this dataset, find their VIs
         for exp in exps:
 
-            # a priori keep this experiment until we find a reason to drop it
+            # Keep this experiment unless a later check gives a reason to drop it.
             keep = True
 
             # Load the experiment
@@ -263,7 +265,7 @@ def filter_experiments(
             keeps.append(keep)
 
 
-        # Find the best clustering for this dataset
+        # Find the experiment with the best reference quality.
         if qualities_ref:
             best_q_ref_idx = max(enumerate(qualities_ref), key=lambda x: x[1])[0]
             best_q_ref.append(exps[best_q_ref_idx])
@@ -275,11 +277,11 @@ def filter_experiments(
                         dropped_exp["not_best_q_ref"].append(exp)
                         keeps[i] = False
 
-        # Find the best clustering for this dataset
+        # Find the experiment with the best overall quality.
         best_q_best_idx = max(enumerate(qualities_max), key=lambda x: x[1])[0]
         best_q_best.append(exps[best_q_best_idx])
 
-        # Drop based on best best quality if constraint is given
+        # Drop experiments that do not have the best overall quality.
         if constraints.get("best_q_best_only", False):
             for i, exp in enumerate(exps):
                 if i != best_q_best_idx:

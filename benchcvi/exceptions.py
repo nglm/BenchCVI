@@ -1,10 +1,12 @@
 class InconsistentLogError(Exception):
-	"""Raised when a log references files inconsistent with the current state."""
-	pass
+    """
+    Raised when a log references files inconsistent with the current state.
+    """
 
 class ConfigurationError(Exception):
-	"""
-	Raised when a configuration doesn't match the requirement or when a
-	configuration is inconsistent or impossible, for example if a dataset
-	has more cluster than the k range of clustering methods.
-	"""
+    """
+    Raised when a configuration is invalid, inconsistent, or impossible.
+
+    For example, a dataset should not have more clusters than the
+    provided k range.
+    """

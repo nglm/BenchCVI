@@ -1,22 +1,22 @@
-"""
-General functions on datasets
+"""General utilities for loading, saving, and summarizing datasets.
 
 This module assumes that the data is already formatted as expected, with a file for the data and a file for the labels. For functions specific to Barton's datasets or the UCR dataset, see barton.py or ucr.py.
 
 Functions defined here are general to all datasets.
 """
 
-import numpy as np
-from numpy.typing import NDArray
 import os
 from pathlib import Path
+from typing import Any, Union
 
-from typing import List, Dict, Tuple, Union, Any
+import numpy as np
+from numpy.typing import NDArray
+
 
 DataArray = NDArray[np.float64]
 LabelArray = NDArray[np.int_]
 
-def get_list_datasets(fname: str) -> List[str]:
+def get_list_datasets(fname: str) -> list[str]:
     """
     Read a file containing one dataset name per line.
 
@@ -27,7 +27,7 @@ def get_list_datasets(fname: str) -> List[str]:
 
     Returns
     -------
-    List[str]
+    list[str]
         Dataset names.
     """
     with open(fname) as f:
@@ -35,7 +35,7 @@ def get_list_datasets(fname: str) -> List[str]:
     return datasets
 
 
-def write_list_datasets(fname:str, lines: List[str]) -> None:
+def write_list_datasets(fname: str, lines: list[str]) -> None:
     """
     Write dataset names to a text file, one per line.
 
@@ -54,15 +54,15 @@ def write_list_datasets(fname:str, lines: List[str]) -> None:
 
 
 def find_datasets(
-    path_data:str,
+    path_data: str,
     include_path_data: bool = False
-) -> List[str]:
+) -> list[str]:
     """
     Find datasets in a given folder.
 
     - recursively go through the given folder
     - finds files that ends with `_data.csv` and `_labels.csv` or `_data.tsv` and `_labels.tsv` or `_data.npy` and `_labels.npy`
-    - make sure that you do have both data and label files
+    - require matching data and label files
     - returns a list of dataset names as ``[path/to/DATASET]``
       with the `_data.ext` but not the `_labels.ext` which is then easy to infer anyway. Originally I wanted to
       have a dictionary with a shortname for the dataset (excluding the
@@ -85,7 +85,7 @@ def find_datasets(
 
     Returns
     -------
-    List[str]
+    list[str]
         Dataset paths whose data and label files both exist.
     """
     datasets = []
@@ -124,8 +124,8 @@ def find_datasets(
 
 def load_data_labels(
     fname_data: str,
-    load_args: dict = {},
-) -> Tuple[DataArray, LabelArray]:
+    load_args: dict[str, Any] | None = None,
+) -> tuple[DataArray, LabelArray]:
     """
     Load data and labels from .csv, .tsv or .npy files.
 
@@ -142,7 +142,7 @@ def load_data_labels(
     ----------
     fname_data : str
         Full filename to the data file (i.e., including the `_data.ext`)
-    load_args : dict[str, Any], default={}
+    load_args : dict[str, Any], optional
         Extra keyword arguments forwarded to ``numpy.load`` or
         ``numpy.loadtxt``.
 
@@ -161,6 +161,8 @@ def load_data_labels(
     # safe, in case the pattern "_data" appears somewhere else in the path
     ext = Path(fname_data).suffix
     fname_labels = fname_data.replace(f"_data{ext}", f"_labels{ext}")
+    if load_args is None:
+        load_args = {}
 
     if ext in [".npy", "npy"]:
         data = np.load(fname_data, **load_args)
@@ -179,7 +181,7 @@ def save_data_labels(
     y: LabelArray,
     fnames_root: str,
     force_npy: bool = False,
-    save_args: dict[str, Any] = {},
+    save_args: dict[str, Any] | None = None,
 ) -> None:
     """
     Save data and labels to .csv or .npy files.
@@ -193,7 +195,8 @@ def save_data_labels(
 
     with matching {dataset_name} and {ext} for a given (X, y) pair.
 
-    Here `fnames_root` should be `path/to/dataset_name`, on which the final filenames of X and y are based.
+    Here ``fnames_root`` should be ``path/to/dataset_name``; the output
+    data and label filenames are formed from that stem.
 
     Parameters
     ----------
@@ -206,7 +209,7 @@ def save_data_labels(
         file extension.
     force_npy : bool, default=False
         Whether to always save with NumPy's binary ``.npy`` format.
-    save_args : dict[str, Any], default={}
+    save_args : dict[str, Any], optional
         Extra keyword arguments forwarded to ``numpy.save`` or
         ``numpy.savetxt``.
 
@@ -217,6 +220,8 @@ def save_data_labels(
     """
     p = Path(fnames_root)
     p.parent.mkdir(parents=True, exist_ok=True)
+    if save_args is None:
+        save_args = {}
 
     shape = X.shape
     if len(shape) > 2 or force_npy:
@@ -232,9 +237,10 @@ def save_data_labels(
         np.savetxt(f"{fnames_root}_labels.{ext}", y, **save_args)
 
 def filter_datasets(
-        datasets:List[str],
-        path_data:str = "",
-        **constraints) -> Dict[str, List[str]]:
+        datasets: list[str],
+        path_data: str = "",
+        **constraints: Any,
+    ) -> dict[str, Any]:
     """
     Filter datasets based on specified constraints.
 
@@ -249,12 +255,13 @@ def filter_datasets(
         - 'max_n_samples': Maximum number of samples allowed.
         - 'max_n_labels': Maximum number of labels allowed.
         - 'max_n_dims': Maximum number of dimensions allowed.
-        - 'exclude': List of dataset names (or patterns) to exclude from the results.
-        - 'include_only': List of dataset names (or patterns) to include in the results.
+        - 'exclude': List of substrings; datasets containing any are excluded.
+        - 'include_only': List of substrings; when non-empty, keep datasets
+          containing at least one.
 
     Returns
     -------
-    Dict[str, List[str]]
+    dict[str, Union[List[str], dict[str, List[str]]]]
         Dictionary with ``kept_datasets`` and ``dropped_datasets``
         entries describing which datasets passed each constraint.
     """
@@ -308,7 +315,7 @@ def filter_datasets(
 
     return filtered_datasets
 
-def is_time_series(data: np.ndarray) -> Tuple[np.ndarray, bool]:
+def is_time_series(data: np.ndarray) -> tuple[np.ndarray, bool]:
     """
     Determine whether to use time series distance based on data shape.
 
@@ -340,7 +347,7 @@ def is_time_series(data: np.ndarray) -> Tuple[np.ndarray, bool]:
         raise ValueError(f"Unexpected data shape: {data.shape}")
     return data, ts_dist
 
-def process_labels(labels: np.ndarray) -> Tuple[np.ndarray, int]:
+def process_labels(labels: LabelArray) -> tuple[LabelArray, int]:
     """
     Encode labels and infer the effective count.
 
@@ -371,7 +378,7 @@ def process_labels(labels: np.ndarray) -> Tuple[np.ndarray, int]:
             dtype=int)
     return new_labels, n_labels
 
-def summary_stats(data: np.ndarray, labels: np.ndarray) -> dict:
+def summary_stats(data: DataArray, labels: LabelArray) -> dict[str, Any]:
     """
     Compute summary stats of a dataset for sanity check purposes
 
@@ -387,7 +394,7 @@ def summary_stats(data: np.ndarray, labels: np.ndarray) -> dict:
 
     Returns
     -------
-    dict
+    dict[str, Any]
         A dictionary containing summary statistics of the dataset:
         - "shape": Shape of the data array.
         - "mean": Mean of the data, List[float], of length d.
@@ -418,7 +425,10 @@ def summary_stats(data: np.ndarray, labels: np.ndarray) -> dict:
     }
     return stats
 
-def all_summary_stats(path_data: str, datasets: List[str]) -> Dict[str, dict]:
+def all_summary_stats(
+    path_data: str,
+    datasets: list[str],
+) -> dict[str, dict[str, Any]]:
     """
     Compute summary stats for multiple datasets.
 
@@ -431,7 +441,7 @@ def all_summary_stats(path_data: str, datasets: List[str]) -> Dict[str, dict]:
 
     Returns
     -------
-    Dict[str, dict]
+    dict[str, dict[str, Any]]
         Dictionary mapping dataset names to their summary stats.
     """
     all_stats = {}

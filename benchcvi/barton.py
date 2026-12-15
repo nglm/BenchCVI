@@ -1,26 +1,25 @@
-"""Helpers for fetching and converting Barton benchmark datasets."""
+"""Helpers for downloading and converting Barton benchmark datasets."""
 
 import io
+import os
 import urllib.request
+from typing import Any
+
+import numpy as np
+import pandas as pd
 from scipy.io import arff
 
-import pandas as pd
-import numpy as np
-import os
+from .data import DataArray, LabelArray, process_labels
 
-from typing import List, Dict, Tuple, Union
-
-from .data import process_labels
-
-URL_ROOT = 'https://raw.githubusercontent.com/nglm/clustering-benchmark/master/src/main/resources/datasets/'
+URL_ROOT: str = "https://raw.githubusercontent.com/nglm/clustering-benchmark/master/src/main/resources/datasets/"
 
 # Just one cluster
-UNIMODAL = [
+UNIMODAL: list[str] = [
     "birch-rg1.arff", "birch-rg2.arff",
     "golfball.arff",
 ]
 # No class column in the data
-UNLABELED = [
+UNLABELED: list[str] = [
     # artificial
     "birch-rg1.arff", "birch-rg2.arff",
     "birch-rg3.arff",
@@ -32,7 +31,7 @@ UNLABELED = [
 ]
 
 # Unknown number of clusters
-UNKNOWN_K = [
+UNKNOWN_K: list[str] = [
     # artificial
     "birch-rg3.arff",
     "mopsi-finland.arff", "mopsi-joensuu.arff",
@@ -42,12 +41,12 @@ UNKNOWN_K = [
 ]
 
 # Datasets removed, for various reasons (e.g. missing data)
-INVALID = [
+INVALID: list[str] = [
     #"segment.arff",
-    # Contains missing values
+    # Contains missing values.
     'dermatology.arff',
     "water-treatment.arff",
-    # give arff error: "String attributes not supported yet, sorry"
+    # give ARFF parser error: "String attributes not supported yet, sorry".
     "yeast.arff",
 ]
 
@@ -76,7 +75,7 @@ def get_list_datasets_from_github(
         data_source: str = "artificial",
         with_unknown_k: bool = True,
         with_invalid: bool = True,
-    ) -> List[str]:
+    ) -> list[str]:
     """
     Get the list of datasets from the GitHub repository.
 
@@ -93,7 +92,7 @@ def get_list_datasets_from_github(
 
     Returns
     -------
-    List[str]
+    list[str]
         Dataset filenames published in the remote repository after the
         requested filters are applied.
     """
@@ -111,7 +110,10 @@ def get_list_datasets_from_github(
 
     return all_datasets
 
-def arff_from_github(url, verbose=False):
+def arff_from_github(
+    url: str,
+    verbose: bool = False,
+) -> tuple[DataArray | None, arff.MetaData | Exception]:
     """
     Load an ARFF dataset from a URL.
 
@@ -124,9 +126,9 @@ def arff_from_github(url, verbose=False):
 
     Returns
     -------
-    Tuple[Union[None, np.ndarray], Union[Exception, arff.MetaData]]
-        Parsed ARFF data and metadata when successful. If loading fails,
-        returns ``(None, exception)``.
+    tuple[np.ndarray | None, arff.MetaData | Exception]
+        Parsed ARFF data and metadata when successful. If downloading or
+        parsing fails, returns ``(None, exception)``.
     """
     try:
         with urllib.request.urlopen(url, timeout=1) as response:
@@ -142,7 +144,7 @@ def arff_from_github(url, verbose=False):
 def load_data_from_github(
     url: str,
     with_labels: bool = True
-) -> Tuple[np.ndarray, Union[None, np.ndarray], arff.MetaData]:
+) -> tuple[DataArray, LabelArray | None, arff.MetaData | Exception]:
     """
     Return data, labels, and metadata from a GitHub ARFF URL.
 
@@ -158,8 +160,9 @@ def load_data_from_github(
 
     Returns
     -------
-    Tuple[np.ndarray, Union[None, np.ndarray], arff.MetaData]
-        Numeric data array, optional labels array, and ARFF metadata.
+    tuple[np.ndarray, np.ndarray | None, arff.MetaData | Exception]
+        Numeric data, optional labels, and either ARFF metadata or the
+        exception returned by :func:`arff_from_github`.
     """
     data, meta = arff_from_github(url)
     df = pd.DataFrame(data)
@@ -184,15 +187,15 @@ def load_data_from_github(
 def get_data_labels(
     fname: str,
     url: str,
-) -> Tuple[np.ndarray, Union[None, np.ndarray], arff.MetaData]:
+) -> tuple[DataArray, LabelArray | None, arff.MetaData | Exception]:
     """
     Get a dataset, labels, and metadata from GitHub.
 
     It is important to keep fname and url separate, as fname is used to
     check if the dataset is in the UNLABELED or UNIMODAL lists.
 
-    The returned labels is ``None`` if the dataset had no labels originally
-    provided, and if we can not a priori assume that the dataset is unimodal.
+    Labels are ``None`` when the dataset has no original labels and cannot
+    be assumed to be unimodal.
 
     Parameters
     ----------
@@ -203,9 +206,10 @@ def get_data_labels(
 
     Returns
     -------
-    Tuple[np.ndarray, Union[None, np.ndarray], arff.MetaData]
-        Data array, optional labels, and ARFF metadata. Labels are
-        synthesized as a single class for known unimodal datasets.
+    tuple[np.ndarray, np.ndarray | None, arff.MetaData | Exception]
+        Data, optional labels, and either ARFF metadata or the exception
+        returned by :func:`arff_from_github`. Labels are synthesized as a
+        single class for known unimodal datasets.
     """
     n_labels = None
 
@@ -220,8 +224,7 @@ def get_data_labels(
     else:
         with_labels = True        # Labels originally provided
 
-    # Tuple[np.ndarray, Union[None, np.ndarray], arff.MetaData]
-    # labels is None if there were no labels originally provided
+    # Labels remain None when they were absent and the dataset is not known to be unimodal.
     data, labels, meta = load_data_from_github(
         url + fname, with_labels=with_labels
     )
@@ -238,23 +241,25 @@ def get_data_labels(
     return data, labels, meta
 
 def save_data_labels_from_github(
-    dataset_names: List[str],
+    dataset_names: list[str],
     path_data: str = "./",
     data_source: str = "artificial",
-    save_kwargs: dict = {},
+    save_kwargs: dict[str, Any] | None = None,
 ) -> None:
     """
     Save data and labels from GitHub to CSV files.
 
     Parameters
     ----------
-    dataset_names : List[str]
+    dataset_names : list[str]
         Dataset filenames to download.
     path_data : str, optional
         Destination directory where ``*_data.csv`` and ``*_labels.csv``
         files will be written.
     data_source : str, optional
         Dataset collection to read from under :data:`URL_ROOT`.
+    save_kwargs : dict[str, Any], optional
+        Extra keyword arguments forwarded to ``numpy.savetxt``.
 
     Returns
     -------
@@ -262,6 +267,8 @@ def save_data_labels_from_github(
         This function writes CSV files to disk and returns nothing.
     """
     os.makedirs(path_data, exist_ok=True)
+    if save_kwargs is None:
+        save_kwargs = {}
 
     for d in dataset_names:
         data, labels, meta = get_data_labels(

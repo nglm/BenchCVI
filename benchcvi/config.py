@@ -1,16 +1,13 @@
-"""
-Module for configuration of scripts (data, clustering, CVI)
-"""
+"""Defaults, interpretation, and structural validation for pipeline configs."""
 
-from typing import Any, Sequence, Union
-import numpy as np
-from pathlib import Path
 from copy import deepcopy
+from pathlib import Path
+from typing import Any, Sequence
 
 from .utils import write_json, interpret_dict
 from .exceptions import ConfigurationError
 
-CONFIG_DATA_BASE = {
+CONFIG_DATA_BASE: dict[str, Any] = {
     "config_data" : {
         "path_data" : "./data/",
         "path_res" : "./res/",
@@ -22,7 +19,7 @@ CONFIG_DATA_BASE = {
     }
 }
 
-CONFIG_CLUSTERING_BASE = {
+CONFIG_CLUSTERING_BASE: dict[str, Any] = {
     "config_clustering" : {
         "KMeans" : {
             "k_range" : [1, 25],
@@ -80,7 +77,7 @@ CONFIG_CLUSTERING_BASE = {
     }
 }
 
-CONFIG_CLUSTERING_TIME_SERIES_BASE = {
+CONFIG_CLUSTERING_TIME_SERIES_BASE: dict[str, Any] = {
     "config_clustering" : {
         "KASBA" : {
             "k_range" : [1, 25],
@@ -186,7 +183,7 @@ CONFIG_CLUSTERING_TIME_SERIES_BASE = {
     }
 }
 
-CONFIG_CVI_BASE = {
+CONFIG_CVI_BASE: dict[str, Any] = {
     "config_CVI" : {
         "seed" : 221,
         "quality_ref_min" : 0.,
@@ -253,7 +250,7 @@ CONFIG_CVI_BASE = {
     }
 }
 
-CONFIG_DEFAULT_VALUES = {
+CONFIG_DEFAULT_VALUES: dict[str, Any] = {
     "config_data" : {
         "path_data" : "",
         "path_res" : "",
@@ -284,13 +281,13 @@ CONFIG_DEFAULT_VALUES = {
     }
 }
 
-def get_mandatory_keys() -> dict:
+def get_mandatory_keys() -> dict[str, Any]:
     """
     Return the mandatory keys and expected value types for configs.
 
     Returns
     -------
-    dict
+    dict[str, Any]
         Mapping from top-level config sections to their required keys
         and, when relevant, required per-model keys.
     """
@@ -339,21 +336,18 @@ def get_mandatory_keys() -> dict:
     return keys
 
 def make_base_config(
-    filenames: Union[str, Sequence[str]] = [
-        "config-data.json", "config-clustering.json",
-        "config-clustering-time_series.json", "config-CVI.json"
-    ]
+    filenames: str | Sequence[str] | None = None,
 ) -> None:
     """
     Create default config files in the given path.
 
     Parameters
     ----------
-    filenames : Union[str, Sequence[str]], optional
+    filenames : str or sequence of str, optional
         Filenames for the config files to be created. If a single string
         is provided, it will be used as the path to the directory where
         the config files will be created. If a sequence of strings is
-        provided, must contain 3 or 4 string (a 4th one for the case of
+        provided, it must contain 3 or 4 strings (a 4th one for the case of
         time series clustering), and each string will be used as
         filename to create the config files in multiple directories, by
         default ``[ "config-data.json", "config-clustering.json",
@@ -370,12 +364,14 @@ def make_base_config(
         "config-data.json", "config-clustering.json",
         "config-clustering-time_series.json", "config-CVI.json"
     ]
+    if filenames is None:
+        filenames = default_filenames
     if isinstance(filenames, str):
         filenames = [filenames + "/" + fname for fname in default_filenames]
     if isinstance(filenames, Sequence) and len(filenames) == 1:
         filenames = [filenames[0] + "/" + fname for fname in default_filenames]
 
-    # Make sure all path exists otherwise create it
+    # Create parent directories as needed.
     for fname in filenames:
         p = Path(fname)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -387,9 +383,9 @@ def make_base_config(
     write_json(filenames[-1], CONFIG_CVI_BASE)
 
 def get_model_ids(
-    exp_config:dict,
-    check_consistency : bool = False,
-) -> Union[list, None]:
+    exp_config: dict[str, Any],
+    check_consistency: bool = False,
+) -> list[Any] | None:
     """
     Get the model ids from a clustering experiment config.
 
@@ -404,7 +400,7 @@ def get_model_ids(
 
     Parameters
     ----------
-    exp_config : dict
+    exp_config : dict[str, Any]
         Configuration dictionary for an experiment.
     check_consistency : bool, optional
         If True, check that the model ids are consistent across the
@@ -413,7 +409,7 @@ def get_model_ids(
 
     Returns
     -------
-    Union[list, None]
+    list[Any] | None
         List of model ids if present, otherwise None.
 
     Raises
@@ -433,7 +429,7 @@ def get_model_ids(
                     msg += f"{key} is missing in the config."
                     raise ConfigurationError(msg)
 
-                # If present, must have the the good model ids
+                # If present, the mapping must use the same model ids.
                 ids = list(exp_config[key].keys())
                 if set(ids) != set(model_ids):
                     msg += f"{key}. Got {ids}, expected {model_ids}."
@@ -442,9 +438,15 @@ def get_model_ids(
     else:
         return None
 
-def add_default(config:dict) -> dict:
+def add_default(config: dict[str, Any]) -> dict[str, Any]:
     """
     Complement a config dictionary with default parameters.
+
+    Add missing top-level defaults for each supplied section. For
+    clustering and CVI experiment entries, also add their missing
+    keyword-argument and scaler defaults. The function does not add
+    required model or CVI classes; callers should then validate the config
+    with :func:`check_config`.
 
     For data: Add ``exclude`` and ``include``, ``max_n_samples``,
     ``max_n_labels``, ``max_n_dims``, ``path_data``, ``path_res`` if not
@@ -467,12 +469,12 @@ def add_default(config:dict) -> dict:
 
     Parameters
     ----------
-    config : dict
+    config : dict[str, Any]
         Partially specified configuration dictionary.
 
     Returns
     -------
-    dict
+    dict[str, Any]
         Configuration dictionary completed with missing default values.
     """
 
@@ -520,7 +522,7 @@ def add_default(config:dict) -> dict:
     return complete_dict
 
 
-def interpret_config(config:Union[dict, str]) -> dict:
+def interpret_config(config: dict[str, Any] | str) -> dict[str, Any]:
     """
     Interpret a config dictionary or JSON file into proper config dict.
 
@@ -534,38 +536,39 @@ def interpret_config(config:Union[dict, str]) -> dict:
 
     Parameters
     ----------
-    config : Union[dict, str]
+    config : dict[str, Any] or str
         Config dictionary or path to a JSON config file.
 
     Returns
     -------
-    dict
+    dict[str, Any]
         Interpreted config with import strings resolved and default
         values added when top-level config sections are present.
     """
 
     interpreted_dict = interpret_dict(config)
 
-    # Check if we are in the top level case (this function is recursive)
+    # Check whether the interpreted dict contains a top-level section.
+    # (This function is recursive)
     top_level_keys = {"config_data", "config_clustering", "config_CVI"}
-    # Check that intersection of subsets is not empty
+    # Check whether this is a top-level config rather than a nested section.
     if interpreted_dict.keys() & top_level_keys:
-        # Then it's time to add default values to the config
+        # Then. add defaults to the top-level config.
         interpreted_dict = add_default(interpreted_dict)
     return interpreted_dict
 
-def get_exp_config(config:dict) -> dict:
+def get_exp_config(config: dict[str, Any]) -> dict[str, Any]:
     """
     Extract per-experiment configuration blocks from a config.
 
     Parameters
     ----------
-    config : dict
+    config : dict[str, Any]
         Full configuration dictionary.
 
     Returns
     -------
-    dict
+    dict[str, Any]
         Nested dictionary containing only the experiment
         entries for each supported config section.
     """
@@ -589,16 +592,16 @@ def get_exp_config(config:dict) -> dict:
     return exp_config
 
 
-def check_config( config:dict, ) -> bool:
-    """
-    Check that the config has all necessary keys (after adding default).
+def check_config(config: dict[str, Any]) -> bool:
+    """Check that the config contain required keys (after adding defaults).
 
-    This function assumes that default parameters have already been added
-    to the user-defined config.
+    Defaults should be added with :func:`add_default` first. This checks
+    required key presence; it does not validate value types or runtime
+    compatibility.
 
     Parameters
     ----------
-    config : dict
+    config : dict[str, Any]
         Configuration dictionary to validate.
 
     Returns

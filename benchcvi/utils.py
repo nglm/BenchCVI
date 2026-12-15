@@ -1,4 +1,4 @@
-"""Additional util fonctions not related to datasets, config or logs"""
+"""Additional utility functions unrelated to datasets, configs, or logs."""
 
 import numpy as np
 import json
@@ -7,7 +7,7 @@ import inspect
 import importlib
 from copy import deepcopy
 
-from typing import List, Dict, Tuple, Union, Sequence, Any
+from typing import Any, Sequence
 
 
 
@@ -37,13 +37,22 @@ def get_obj_from_string(obj_str: str) -> Any:
     -------
     Any
         The object corresponding to the string.
+
+    Raises
+    ------
+    ImportError
+        If the module cannot be imported.
+    AttributeError
+        If the module does not define the requested object.
+    ValueError
+        If ``obj_str`` does not contain a module and object name.
     """
     # rsplit(".", 1) will split once, at the very last occurence
     module_path, obj_name = obj_str.rsplit(".", 1)
     module = importlib.import_module(module_path)
     return getattr(module, obj_name)
 
-def class_to_string(cls):
+def class_to_string(cls: type[Any]) -> str:
     """
     Return the fully qualified import path for a class.
 
@@ -62,7 +71,7 @@ def class_to_string(cls):
     """
     return f"{cls.__module__}.{cls.__name__}"
 
-def obj_to_string(obj):
+def obj_to_string(obj: Any) -> str:
     """
     Return a readable string describing an object's concrete class.
 
@@ -82,7 +91,7 @@ def obj_to_string(obj):
     cls = obj.__class__
     return f"Instance of {cls.__module__}.{cls.__name__}"
 
-def serialize(obj):
+def serialize(obj: Any) -> Any:
     """
     Serialize an object to a JSON-compatible format.
 
@@ -106,10 +115,10 @@ def serialize(obj):
     except (TypeError, OverflowError):
         if isinstance(obj, Sequence):
             res = [serialize(x) for x in obj]
-        # If we are dealing with a dict of object
+        # If we are dealing with a dictionary of objects.
         elif isinstance(obj, dict):
             res = {key : serialize(item) for key, item in obj.items()}
-        # If we are dealing with a dict of object
+        # NumPy arrays need conversion before JSON serialization.
         elif isinstance(obj, np.ndarray):
             res = obj.tolist()
         else:
@@ -123,7 +132,7 @@ def serialize(obj):
         return res
 
 
-def simplify_dict(config:dict) -> dict:
+def simplify_dict(config: dict[str, Any]) -> dict[str, Any]:
     """
     Translate a dictionary to a JSON-serializable dictionary.
 
@@ -147,7 +156,7 @@ def simplify_dict(config:dict) -> dict:
         simpler_dict[k] = serialize(v)
     return simpler_dict
 
-def interpret_dict(config:Union[dict, str]) -> dict:
+def interpret_dict(config: dict[str, Any] | str) -> dict[Any, Any]:
     """
     Translate a given dict to a config dict, using classes and functions
 
@@ -164,12 +173,12 @@ def interpret_dict(config:Union[dict, str]) -> dict:
 
     Parameters
     ----------
-    config : Union[dict, str]
+    config : dict[str, Any] | str
         Dictionary to interpret, or path to a JSON file containing one.
 
     Returns
     -------
-    dict
+    dict[Any, Any]
         Dictionary where importable strings have been replaced with the
         corresponding Python objects.
     """
@@ -204,7 +213,7 @@ def interpret_dict(config:Union[dict, str]) -> dict:
 
     return interpreted_dict
 
-def load_json(fname: str) -> Dict:
+def load_json(fname: str) -> dict[str | int, Any]:
     """
     Load a JSON file and cast numeric string keys to integers.
 
@@ -215,11 +224,11 @@ def load_json(fname: str) -> Dict:
 
     Returns
     -------
-    Dict
+    dict[str | int, Any]
         Parsed JSON dictionary with digit-only keys converted to
         integers.
     """
-    def object_hook(json_dict):
+    def object_hook(json_dict: dict[str, Any]) -> dict[str | int, Any]:
         return {
             int(k) if k.isdigit() else k: v
             for (k, v) in json_dict.items()
@@ -228,7 +237,7 @@ def load_json(fname: str) -> Dict:
         d = json.load(f_json, object_hook=object_hook)
     return d
 
-def write_json(fname: str, data: Dict) -> None:
+def write_json(fname: str, data: dict[str, Any]) -> None:
     """
     Write a dictionary to a JSON file.
 
