@@ -48,6 +48,6 @@ module-name = "benchcvi"
 module-root = ""
 
 [tool.uv.sources]
-pycvi-lib = { git = "https://github.com/nglm/pycvi.git", branch = "docs" }
+pycvi-lib = { git = "https://github.com/nglm/pycvi.git", branch = "dev" }
 
 

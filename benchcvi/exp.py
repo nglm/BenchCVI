@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pycvi.cluster import get_clustering, generate_all_clusterings
 from pycvi.compute_scores import compute_all_scores
-from pycvi.exceptions import SelectionError
+from pycvi.exceptions import SelectionError, IncompatibleCVIError
 from pycvi.dist import time_series_metric_with_sklearn
 
 from .config import (
@@ -478,6 +478,7 @@ def compute_CVI_values(
     log_clustering_fname:Union[str, None] = None,
     re_run:bool = False,
     overwrite:bool = False,
+    raise_error_incompatible: bool = True,
 ) -> dict:
     """
     Create CVI result files for each non-filtered clustering experiment.
@@ -533,6 +534,8 @@ def compute_CVI_values(
         If True, the experiment will be re-run regardless of its current status.
     overwrite : bool, optional
         If True, the experiment will be overwritten if the existing log is not consistent with the current data file status and clustering configuration.
+    raise_error_incompatible : bool, optional
+        If True, an error will be raised when a CVI is incompatible with the provided clusterings. If False, the incompatible CVI will be skipped.
 
     Returns
     -------
@@ -637,7 +640,7 @@ def compute_CVI_values(
 
         data, ts_dist = is_time_series(data)
 
-        # Prepare main log to store the selected k for each CVI and dataset
+        # Prepare main log to store the selected k for each CVI and exp
         log["log_CVI"][d] = {"k_ref": k_ref}
 
         for exp in experiments:
@@ -668,9 +671,13 @@ def compute_CVI_values(
                 **log_exp,
                 "log_CVI": {
                     "CVI_names": CVI_names,
+                    "CVI_names_kept": [],
                     "log_fname" : log_cvi_fname,
                 }
             }
+
+            # Prepare main log to store the selected k for each CVI and dataset
+            log["log_CVI"][d][exp_name] = {}
 
             # Check if we should re_use
             re_use = re_use_experiment(
@@ -682,7 +689,10 @@ def compute_CVI_values(
                 log_cvi = interpret_dict(log_cvi_fname)
 
                 # update main log
-                for cvi in CVI_names:
+
+                for cvi in log_cvi["log_CVI"]["CVI_names_kept"]:
+
+
                     log['log_CVI'][d][exp_name][cvi] = log_cvi["log_CVI"][cvi]["selected"]
 
             else:
@@ -699,40 +709,56 @@ def compute_CVI_values(
 
                     cvi_instance = cvi_config["cvi"](**cvi_config["cvi_init_kw"])
 
-                    cvi_values = compute_all_scores(
-                        cvi_instance,
-                        data,
-                        clusterings,
-                        ts_dist=ts_dist,
-                        scaler=scaler,
-                        rng=config["config_CVI"]["seed"],
-                        cvi_kwargs=cvi_config["cvi_kw"],
-                    )
-
-                    # if all cvi values were None, no k selected
+                    # ----------- Try to compute CVI values ----------
                     try:
-                        k_selected = cvi_instance.select(cvi_values)
-                    except SelectionError as e:
-                        k_selected = None
+                        cvi_values = compute_all_scores(
+                            cvi_instance,
+                            data,
+                            clusterings,
+                            ts_dist=ts_dist,
+                            scaler=scaler,
+                            rng=config["config_CVI"]["seed"],
+                            cvi_kwargs=cvi_config["cvi_kw"],
+                        )
+                    # --- If CVI incompatible, raise error or skip ---
+                    except IncompatibleCVIError as e:
+                        if raise_error_incompatible:
+                            msg = f"CVI {cvi} is incompatible with the provided clusterings for experiment {exp_name}. Error: {e}"
+                            raise IncompatibleCVIError(msg)
+                        else:
+                            print(f"Skipping CVI {cvi} for experiment {exp_name} due to CVI incompatibility with clusterings: {e}")
 
-                    # ----------- Update logs --------------
-                    # Print cvi information
-                    for k, cvi_value in cvi_values.items():
-                        print(k, cvi_value, flush=True)
-                    print(f"Selected k: {k_selected} | True k: {k_ref}", flush=True)
+                    # --- Otherwise process the CVI --
+                    else:
+                        # Add the processed CVI in the list of CVI_names
+                        log_cvi["log_CVI"]["CVI_names_kept"].append(cvi)
 
-                    t_end_cvi = time.time()
-                    dt = t_end_cvi - t_start_cvi
-                    print('Code executed in %.2f s' %(dt))
+                        # if all cvi values were None, no k selected
+                        try:
+                            k_selected = cvi_instance.select(cvi_values)
+                        except SelectionError as e:
+                            k_selected = None
+                        except IncompatibleCVIError as e:
+                            k_selected = None
 
-                    log_cvi[cvi] = {
-                        "cvi_values" : cvi_values,
-                        "selected" : k_selected,
-                        "time" : dt,
-                    }
+                        # ----------- Update logs --------------
+                        # Print cvi information
+                        for k, cvi_value in cvi_values.items():
+                            print(k, cvi_value, flush=True)
+                        print(f"Selected k: {k_selected} | True k: {k_ref}", flush=True)
 
-                    # Update main log with the selected k for this CVI and dataset
-                    log['log_CVI'][d][exp_name][cvi] = k_selected
+                        t_end_cvi = time.time()
+                        dt = t_end_cvi - t_start_cvi
+                        print('Code executed in %.2f s' %(dt))
+
+                        log_cvi["log_CVI"][cvi] = {
+                            "cvi_values" : cvi_values,
+                            "selected" : k_selected,
+                            "time" : dt,
+                        }
+
+                        # Update main log with the selected k for this CVI and dataset
+                        log['log_CVI'][d][exp_name][cvi] = k_selected
 
 
 

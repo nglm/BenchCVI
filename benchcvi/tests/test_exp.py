@@ -235,8 +235,13 @@ def test_compute_CVI_values(
     for config in configs:
         config["config_data"]["path_res"] = f"{dir}/"
 
+        # Add default, etc.
+        interpreted_config = interpret_config(config)
+
         # ------- Test when re-computing everything --------
-        log = compute_CVI_values(config, re_run=True)
+        log = compute_CVI_values(
+            config, re_run=True,raise_error_incompatible=False
+        )
 
         assert isinstance(log, dict)
         assert "config_data" in log
@@ -245,7 +250,7 @@ def test_compute_CVI_values(
         assert "config_clustering" in log
         assert "log_CVI" in log
         assert "config_CVI" in log
-        assert log["config_data"] == config["config_data"]
+        assert log["config_data"] == interpreted_config["config_data"]
 
         # Make sure that the text log file contain 2 logs and that the last log corresponds to the log dictionary
         l_log_extracted = extract_log_from_text(f"{log['log_CVI']['log_fname']}.txt")
@@ -257,7 +262,10 @@ def test_compute_CVI_values(
 
         # ------- Test when starting from previous log --------
         log_clustering = log["log_clustering"]["log_fname"]
-        log_bis = compute_CVI_values(config, log_clustering, re_run=False)
+        log_bis = compute_CVI_values(
+            config, log_clustering, re_run=False,
+            raise_error_incompatible=False,
+        )
 
         # Check that everything that isn't the log_fname or time is the same
         log_bis_copy = log_bis.copy()
