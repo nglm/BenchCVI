@@ -191,6 +191,24 @@ _CONFIG_CVI = {
   }
 }
 
+_CONFIG_CVI_IDPT_K = {
+  "config_CVI": {
+    "seed": 221,
+    "SF": {
+      "cvi": "pycvi.cvi.ScoreFunction",
+      "cvi_kw": {
+        "cvi_type": "original"
+      }
+    },
+    "Dunn": {
+      "cvi": "pycvi.cvi.Dunn",
+    },
+    "XB": {
+      "cvi": "pycvi.cvi.XB",
+    }
+  }
+}
+
 
 @pytest.fixture
 def path_test():
@@ -223,3 +241,7 @@ def config_clustering_mixed():
 @pytest.fixture
 def config_cvi():
     return deepcopy(_CONFIG_CVI)
+
+@pytest.fixture
+def config_cvi_idpt_k():
+    return deepcopy(_CONFIG_CVI_IDPT_K)
