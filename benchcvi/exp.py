@@ -178,7 +178,7 @@ def re_use_experiment(
 
     # Check if a file already exists with the expected log filename
     if os.path.isfile(log_exp_fname):
-        print(f"A file {log_exp_fname} already exists")
+        print(f"\nA file {log_exp_fname} already exists")
 
         # Load the existing file
         existing_exp_log = interpret_dict(log_exp_fname)
@@ -335,7 +335,7 @@ def create_clusterings(
         clustering_true = get_clustering(labels)
         k_ref = len(np.unique(labels))
 
-        print(f" ======== DATASET {d} | k_ref = {k_ref} ========== ")
+        print(f"\n ======== DATASET {d} | k_ref = {k_ref} ========== ")
 
         data, ts_dist = is_time_series(data)
 
@@ -637,7 +637,7 @@ def compute_CVI_values(
         data, labels = load_data_labels(f"{path_data}{d}")
         k_ref = len(np.unique(labels))
 
-        print(f" ======== DATASET {d} | k_ref = {k_ref} ========== ")
+        print(f"\n ======== DATASET {d} | k_ref = {k_ref} ========== ")
 
         data, ts_dist = is_time_series(data)
 
@@ -690,9 +690,7 @@ def compute_CVI_values(
                 log_cvi = interpret_dict(log_cvi_fname)
 
                 # update main log
-
                 for cvi in log_cvi["log_CVI"]["CVI_names_kept"]:
-
 
                     log['log_CVI'][d][exp_name][cvi] = log_cvi["log_CVI"][cvi]["selected"]
 
@@ -705,7 +703,7 @@ def compute_CVI_values(
 
 
                     # ============ Compute CVI values =============
-                    print(f" ================ {cvi} ================ ")
+                    print(f"\n ================ {cvi} ================ ")
                     t_start_cvi = time.time()
 
                     cvi_instance = cvi_config["cvi"](**cvi_config["cvi_init_kw"])
