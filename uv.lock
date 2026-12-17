@@ -255,7 +255,7 @@ wheels = [
 [[package]]
 name = "pycvi-lib"
 version = "1.0.1"
-source = { git = "https://github.com/nglm/pycvi.git?branch=dev#d813cadf5ef527c1f730985b9785a1bba9af547d" }
+source = { git = "https://github.com/nglm/pycvi.git?branch=dev#2aea11ca8d5a130a19907f849f26c8e027528148" }
 dependencies = [
     { name = "aeon" },
 ]

@@ -162,18 +162,26 @@ def filter_experiments(
     then only the experiments that are the best for both reference and
     best qualities will be kept.
 
-    If you want to be able to filter both based on the best q_best and q_ref
-    then you should call this function twice, once with best_q_ref=True and once with best_q_best=True, and then take the intersection of the two sets of kept experiments.
+    If you want to be able to filter both based on the best q_best and
+    q_ref then you should call this function twice, once with
+    best_q_ref=True and once with best_q_best=True, and then take the
+    intersection of the two sets of kept experiments.
 
     Possible constraints include:
+
     - `best_q_ref_only` : bool, optional: Keep only the best clustering
     method per dataset based on the reference quality (default: False).
     Note: TODO: this is working only for k-based clustering
-    - `best_q_best_only` : bool, optional: Keep only the best clustering method per dataset based on the best quality (default: False)
+    - `best_q_best_only` : bool, optional: Keep only the best clustering
+    method per dataset based on the best quality (default: False)
     - `quality_ref_min` : float, optional: Keep only experiments with a
     quality_ref above a given threshold if given (default: 0). Note:
     TODO: this is working only for k-based clustering
-    - `quality_max_min` : float, optional: Keep only experiments with a quality_max above a given threshold if given (default: 0)
+    - `quality_best_min` : float, optional: Keep only experiments with a
+    quality_best above a given threshold if given (default: 0)
+
+    **IMPORTANT**: At the moment, it is recommended to actually give no
+    constraints.
 
     Parameters
     ----------
@@ -185,23 +193,50 @@ def filter_experiments(
     Returns
     -------
     tuple[dict[str, Any], dict[str, list[str]]]
-        A tuple containing two dictionaries:
-        - The first dictionary contains the kept and dropped experiments with reasons for dropping.
-            - `kept_experiments`: a list of kept experiment filenames
-            - `dropped_experiments`: a dictionary containing the dropped experiments with reasons for dropping
-                - `not_best_q_ref`: a list of dropped experiment
-                  filenames whose reference quality is not the best for
-                  the dataset. Note: TODO: this is working only for
-                  k-based clustering
-                - `not_best_q_best`: a list of dropped experiment
-                  filenames whose best quality is not the best for the
-                  dataset
-                - `quality_ref_min`: a list of dropped experiment
-                  filenames whose reference quality is below the
-                  threshold. Note: TODO: this is working only for
-                  k-based clustering
-                - `quality_max_min`: a list of dropped experiment
-                  filenames whose best quality is below the threshold
+        A tuple containing two dictionaries: ``filtered_exp``,
+        ``filtered_datasets``.
+
+        ``filtered_exp`` contains 4 keys:
+
+        - ``best_q_ref``: a list of experiment filenames which had the
+          best reference quality (among all experiments on the same
+          dataset) for each dataset. In the case of clustering methods
+          based on k, `best_q_ref` refers as the best quality (among the
+          experiments) of the clustering assuming the correct number of
+          clusters. If the different clusterings are not mainly based on
+          k, then ``best_q_ref`` is only applicable if the reference
+          clustering is known, which has not yet been implemented yet,
+          therefore ``best_q_ref`` is set as an empty list. (TODO: this
+          is working only for k-based clustering).
+        - ``best_q_best``: a list of experiment filenames which had the
+          best overall quality (among all experiments on the same
+          dataset) for each dataset. This may or may not be the same as
+          ``best_q_ref``.
+        - ``kept_experiments``: A list of kept experiment filenames,
+          satisfying the given constraints. If no constraint was given,
+          then should contain all datasets.
+        - ``dropped_experiments``: A dictionary of list of dropped
+          experiments with reasons for dropping them. It has 4 keys:
+
+            - `not_best_q_ref`: Empty if ``best_q_ref_only``was not
+              provided or set to ``False``. Otherwise a list of dropped
+              experiment filenames whose reference quality is not the
+              best for the dataset.  Note: TODO: this is working only
+              for k-based clustering
+            - `not_best_q_best`: Empty if ``best_q_best_only``was not
+              provided or set to ``False``. Otherwise a list of dropped
+              experiment filenames whose best quality is not the
+              best for the dataset.
+            - `quality_ref_min`:  Empty if ``quality_ref_min`` was not
+              provided or set to ``0``. Otherwise a list of dropped
+              experiment filenames whose reference quality is below the
+              ``quality_ref_min`` threshold. Note: TODO: this is working
+              only for k-based clustering
+            - `quality_best_min`: Empty if ``quality_best_min`` was not
+              provided or set to ``0``. Otherwise a list of dropped
+              experiment filenames whose best quality is below the
+              ``quality_best_min`` threshold
+
         - The second dictionary contains the kept and dropped datasets.
             - `kept_datasets`: a list of kept dataset names
             - `dropped_datasets`: a list of dropped dataset names
@@ -218,7 +253,7 @@ def filter_experiments(
         "not_best_q_ref": [],     # TODO: Works only for k-based
         "not_best_q_best": [],
         "quality_ref_min" : [],   # TODO: Works only for k-based
-        "quality_max_min" : [],
+        "quality_best_min" : [],
     }
 
     # Group experiments by dataset {dataset: [exp_fnames]}
@@ -229,7 +264,7 @@ def filter_experiments(
 
         # Qualities for reference and best clusterings for this dataset
         qualities_ref = []
-        qualities_max = []
+        qualities_best = []
         keeps = []
 
         # Go through all experiments for this dataset, find their VIs
@@ -242,11 +277,14 @@ def filter_experiments(
             exp_log = interpret_dict(exp)
             d = exp_log["info_dataset"]["dataset_name"]
             k_ref = exp_log["info_dataset"][d]["n_labels"]
-            k_q_best = exp_log["log_clustering"]["k_q_best"]
+            key_q_best = exp_log["log_clustering"]["k_q_best"]
 
             # Find ref and best qualities for this experiment
-            quality_max = exp_log["log_clustering"]["qualities"][k_q_best]
-            qualities_max.append(quality_max)
+            quality_best = exp_log["log_clustering"]["qualities"][key_q_best]
+            qualities_best.append(quality_best)
+
+            # TODO: Note that if the clustering was not based on k, then
+            # k_ref cannot be found in exp_log["log_clustering"]["qualities"]
             if k_ref in exp_log["log_clustering"]["qualities"]:
                 quality_ref = exp_log["log_clustering"]["qualities"][k_ref]
                 qualities_ref.append(quality_ref)
@@ -258,14 +296,17 @@ def filter_experiments(
             if quality_ref < constraints.get("quality_ref_min", 0):
                 dropped_exp["quality_ref_min"].append(exp)
                 keep = False
-            if quality_max < constraints.get("quality_max_min", 0):
-                dropped_exp["quality_max_min"].append(exp)
+            if quality_best < constraints.get("quality_best_min", 0):
+                dropped_exp["quality_best_min"].append(exp)
                 keep = False
 
             keeps.append(keep)
 
 
         # Find the experiment with the best reference quality.
+        # Note that at the moment, for methods not based on k qualities_ref
+        # is empty
+        # TODO: Adapt to the case not based on k
         if qualities_ref:
             best_q_ref_idx = max(enumerate(qualities_ref), key=lambda x: x[1])[0]
             best_q_ref.append(exps[best_q_ref_idx])
@@ -278,7 +319,7 @@ def filter_experiments(
                         keeps[i] = False
 
         # Find the experiment with the best overall quality.
-        best_q_best_idx = max(enumerate(qualities_max), key=lambda x: x[1])[0]
+        best_q_best_idx = max(enumerate(qualities_best), key=lambda x: x[1])[0]
         best_q_best.append(exps[best_q_best_idx])
 
         # Drop experiments that do not have the best overall quality.

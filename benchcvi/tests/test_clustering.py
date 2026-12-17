@@ -106,7 +106,7 @@ def test_group_exp_by_dataset(
 
 def test_filter_experiments(
     config_data_ts, config_clustering_ts,
-    config_data, config_clustering_mixed, path_test
+    config_data, config_clustering_mixed, config_clustering_indpt_k, path_test
 ):
 
 
@@ -172,7 +172,7 @@ def test_filter_experiments(
     # since we are keeping only the best experiment for each dataset
     assert len(filtered_exp["kept_experiments"]) == len(datasets)
 
-    # ====================== NOT K-BASED ==============================
+    # ============ MIXED NOT K-BASED / NOT K-BASED ==================
     config = {
         **config_data,
         **config_clustering_mixed
@@ -196,7 +196,9 @@ def test_filter_experiments(
     assert all(isinstance(v, list) for v in filtered_datasets.values())
 
     # Check that best q_ref and q_best are present
-    # TODO: best_q_ref not supported with non k-based experiments
+    # Note that not k-based methods without ref will be ignored here
+    # but since we do have some exp with ref for each dataset, then
+    # we do have a full list for best_q_ref
     assert len(filtered_exp["best_q_ref"]) == len(datasets)
     assert len(filtered_exp["best_q_best"]) == len(datasets)
 
@@ -223,8 +225,79 @@ def test_filter_experiments(
     assert all(isinstance(v, list) for v in filtered_datasets.values())
 
     # Check that best q_ref and q_best are present
-    # TODO: best_q_ref not supported with non k-based experiments
+    # Note that not k-based methods without ref will be ignored here
+    # but since we do have some exp with ref for each dataset, then
+    # we do have a full list for best_q_ref
     assert len(filtered_exp["best_q_ref"]) == len(datasets)
+    assert len(filtered_exp["best_q_best"]) == len(datasets)
+
+    # Check that all datasets are kept
+    assert len(filtered_datasets["dropped_datasets"]) == 0
+    assert len(filtered_datasets["kept_datasets"]) == len(datasets)
+    assert set(filtered_datasets["kept_datasets"]) == set(datasets)
+
+    # Assert that there are as many kept experiments as there are datasets
+    # since we are keeping only the best experiment for each dataset
+    assert len(filtered_exp["kept_experiments"]) == len(datasets)
+
+
+    # =================== 100% NOT K-BASED =========================
+    config = {
+        **config_data,
+        **config_clustering_indpt_k
+    }
+    config["config_data"]["path_res"] = f"{path_test}test_filter_experiments/"
+
+    config = interpret_config(config)
+    log = create_clusterings(config, re_run=True)
+
+    exp = log["log_clustering"]["path_exp"]
+    datasets = log["log_data"]["kept_datasets"]
+
+    # -------------- With no constraints ------------------
+    filtered_exp, filtered_datasets = filter_experiments(exp)
+
+    # Check types
+    assert isinstance(filtered_exp, dict)
+    assert isinstance(filtered_datasets, dict)
+    assert isinstance(filtered_exp["kept_experiments"], list)
+    assert isinstance(filtered_exp["dropped_experiments"], dict)
+    assert all(isinstance(v, list) for v in filtered_datasets.values())
+
+    # Check that best q_ref and q_best are present
+    # TODO: best_q_ref not supported with non k-based experiments, it is
+    # therefore just empty at the moment instead of having length of
+    # len(dataset)
+    assert len(filtered_exp["best_q_ref"]) == 0
+    assert len(filtered_exp["best_q_best"]) == len(datasets)
+
+    # Check that everything is kept when no constraints are given
+    assert len(filtered_exp["kept_experiments"]) == len(exp)
+    assert set(filtered_exp["kept_experiments"]) == set(exp)
+    assert len(filtered_datasets["kept_datasets"]) == len(datasets)
+    assert set(filtered_datasets["kept_datasets"]) == set(datasets)
+
+    # Check that dropped lists are empty when no constraints are given
+    assert all(v == [] for v in filtered_exp["dropped_experiments"].values())
+    assert len(filtered_datasets["dropped_datasets"]) == 0
+
+    # -------------- With constraints ---------------------
+    filtered_exp, filtered_datasets = filter_experiments(
+        exp, best_q_best_only=True
+    )
+
+    # Check types
+    assert isinstance(filtered_exp, dict)
+    assert isinstance(filtered_datasets, dict)
+    assert isinstance(filtered_exp["kept_experiments"], list)
+    assert isinstance(filtered_exp["dropped_experiments"], dict)
+    assert all(isinstance(v, list) for v in filtered_datasets.values())
+
+    # Check that best q_ref and q_best are present
+    # TODO: best_q_ref not supported with non k-based experiments, it is
+    # therefore just empty at the moment instead of having length of
+    # len(dataset)
+    assert len(filtered_exp["best_q_ref"]) == 0
     assert len(filtered_exp["best_q_best"]) == len(datasets)
 
     # Check that all datasets are kept
