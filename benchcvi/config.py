@@ -404,8 +404,8 @@ def get_model_ids(
         Configuration dictionary for an experiment.
     check_consistency : bool, optional
         If True, check that the model ids are consistent across the
-        ``model``, ``model_kw`` and ``fit_predict_kw`` dictionaries, by
-        default False.
+        ``"model"``, ``"model_kw"`` and ``"fit_predict_kw"``
+        dictionaries, by default False.
 
     Returns
     -------
@@ -415,8 +415,14 @@ def get_model_ids(
     Raises
     -----
     ConfigurationError
-        If check_consistency is True and the model ids are not consistent
+        If check_consistency is True and the model ids are not
+        consistent or if the ids are not strings (to avoid confusion
+        with integer keys) while the configuration seems to be for a
+        clustering model not based on k.
     """
+    # If model is a dict then we know we are in the case "not based on k"
+    # Then we should check that "model", "model_kw" and "fit_predict_kw"
+    # are consistent
     if "model" in exp_config and isinstance(exp_config["model"], dict):
         model_ids = list(exp_config["model"].keys())
         if check_consistency:
@@ -431,6 +437,9 @@ def get_model_ids(
 
                 # If present, the mapping must use the same model ids.
                 ids = list(exp_config[key].keys())
+                if not all(isinstance(id, str) for id in ids):
+                    msg += f"{key} must have string keys, got {ids}. Make sure you don't even use strings that can be interpreted as ints."
+                    raise ConfigurationError(msg)
                 if set(ids) != set(model_ids):
                     msg += f"{key}. Got {ids}, expected {model_ids}."
                     raise ConfigurationError(f"Inconsistent model ids in {key}.")

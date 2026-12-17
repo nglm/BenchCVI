@@ -143,20 +143,54 @@ _CONFIG_CLUSTERING_MIXED = {
       "scaler": "sklearn.preprocessing._data.StandardScaler",
       "scaler_kw": {},
       "model_kw": {
-        "02" : {
+        "M2" : {
           "min_samples": 10,
           "xi": 0.05
         },
       },
       "fit_predict_kw": {
-        "01" : {},
-        "04" : {}
+        "M1" : {},
+        "M4" : {}
       },
       "model": {
-        "01" : "sklearn.cluster._optics.OPTICS",
-        "02" : "sklearn.cluster._optics.OPTICS",
-        "03" : "sklearn.cluster._optics.OPTICS",
-        "04" : "sklearn.cluster._hdbscan.hdbscan.HDBSCAN"
+        "M1" : "sklearn.cluster._optics.OPTICS",
+        "M2" : "sklearn.cluster._optics.OPTICS",
+        "M3" : "sklearn.cluster._optics.OPTICS",
+        "M4" : "sklearn.cluster._hdbscan.hdbscan.HDBSCAN"
+      },
+    },
+    "OPTICS_HDBSCAN_letters": {
+      "model": {
+        "A" : "sklearn.cluster._optics.OPTICS",
+        "B" : "sklearn.cluster._optics.OPTICS",
+        "C" : "sklearn.cluster._optics.OPTICS",
+        "D" : "sklearn.cluster._hdbscan.hdbscan.HDBSCAN"
+      },
+    },
+  }
+}
+
+
+_CONFIG_CLUSTERING_INPDT_K = {
+  "config_clustering": {
+    "OPTICS_HDBSCAN": {
+      "scaler": "sklearn.preprocessing._data.StandardScaler",
+      "scaler_kw": {},
+      "model_kw": {
+        "M1" : {
+          "min_samples": 10,
+          "xi": 0.05
+        },
+      },
+      "fit_predict_kw": {
+        "M1" : {},
+        "M4" : {}
+      },
+      "model": {
+        "M1" : "sklearn.cluster._optics.OPTICS",
+        "M2" : "sklearn.cluster._optics.OPTICS",
+        "M3" : "sklearn.cluster._optics.OPTICS",
+        "M4" : "sklearn.cluster._hdbscan.hdbscan.HDBSCAN"
       },
     },
     "OPTICS_HDBSCAN_letters": {
@@ -237,6 +271,10 @@ def config_clustering_ts():
 @pytest.fixture
 def config_clustering_mixed():
     return deepcopy(_CONFIG_CLUSTERING_MIXED)
+
+@pytest.fixture
+def config_clustering_indpt_k():
+    return deepcopy(_CONFIG_CLUSTERING_INPDT_K)
 
 @pytest.fixture
 def config_cvi():

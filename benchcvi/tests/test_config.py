@@ -150,7 +150,7 @@ def test_get_model_ids(config_clustering_mixed):
     assert model_ids_k is None
 
     model_ids_non_k_1 = get_model_ids(exp_non_k_1)
-    assert set(model_ids_non_k_1) == set(["01", "02", "03", "04"])
+    assert set(model_ids_non_k_1) == set(["M1", "M2", "M3", "M4"])
 
     model_ids_non_k_2 = get_model_ids(exp_non_k_2)
     assert set(model_ids_non_k_2) == set(["A", "B", "C", "D"])
@@ -174,7 +174,7 @@ def test_get_model_ids(config_clustering_mixed):
     assert model_ids_k is None
 
     model_ids_non_k_1 = get_model_ids(exp_non_k_1, check_consistency=True)
-    assert set(model_ids_non_k_1) == set(["01", "02", "03", "04"])
+    assert set(model_ids_non_k_1) == set(["M1", "M2", "M3", "M4"])
 
     model_ids_non_k_2 = get_model_ids(exp_non_k_2, check_consistency=True)
     assert set(model_ids_non_k_2) == set(["A", "B", "C", "D"])
