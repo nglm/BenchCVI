@@ -664,4 +664,8 @@ def check_config(config: dict[str, Any]) -> bool:
                 ):
                     raise ConfigurationError(msg)
 
+    # Checking model ids of all clustering exp config not based on k
+    for _, exp_clus_conf in exp_config.get("config_clustering", {}).items():
+        model_ids = get_model_ids(exp_clus_conf, check_consistency=True)
+
     return True
