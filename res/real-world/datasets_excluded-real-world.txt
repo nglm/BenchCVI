@@ -1,5 +1,0 @@
-water-treatment.arff
-cpu.arff
-dermatology.arff
-letter.arff
-yeast.arff
