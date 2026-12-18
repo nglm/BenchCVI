@@ -285,7 +285,7 @@ def consistent_log_data(
     path_data = log["config_data"]["path_data"]
 
     # -------------- Check that all dataset files exist ----------------
-    for d in log["log_data"]["kept_datasets"]:
+    for d in log["log_data"]["kept_data_files"]:
         path_dataset = Path(path_data) / d
         if not path_dataset.is_file():
             raise InconsistentLogError(f"Dataset file {path_dataset} does not exist but is referenced in the log {log["log_filename"]}")
@@ -295,7 +295,7 @@ def consistent_log_data(
     # Compute current summary stats if not provided
     if summary_stats is None:
         summary_stats = all_summary_stats(
-            path_data, log["log_data"]["kept_datasets"]
+            path_data, log["log_data"]["kept_data_files"]
         )
 
     for d, summary in summary_stats.items():
@@ -329,7 +329,7 @@ def consistent_log_clustering(
     """
 
     # -------------- Check that all experiment files exist ----------------
-    for f in log["log_clustering"]["path_exp"]:
+    for f in log["log_clustering"]["exp_files"]:
         if not os.path.isfile(f):
             raise InconsistentLogError(f"Experiment file {f} does not exist but is referenced in the log {log["log_filename"]}")
 

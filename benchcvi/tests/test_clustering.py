@@ -67,10 +67,10 @@ def test_group_exp_by_dataset(
     config = interpret_config(config)
     log = create_clusterings(config, re_run=True)
 
-    exp = log["log_clustering"]["path_exp"]
-    datasets = log["log_data"]["kept_datasets"]
+    exps = log["log_clustering"]["exp_files"]
+    datasets = log["log_data"]["kept_data_files"]
 
-    grouped_exp = group_exp_by_dataset(exp)
+    grouped_exp = group_exp_by_dataset(exps)
 
     # Is dict
     assert isinstance(grouped_exp, dict)
@@ -78,7 +78,7 @@ def test_group_exp_by_dataset(
     assert all(d in grouped_exp for d in datasets)
     assert len(grouped_exp) == len(datasets)
     # Each experiment is represented
-    assert all(any(exp in grouped_exp[d] for d in datasets) for exp in exp)
+    assert all(any(exp in grouped_exp[d] for d in datasets) for exp in exps)
 
     # ----------------- time-series data --------------------
     config = {
@@ -90,10 +90,10 @@ def test_group_exp_by_dataset(
     config = interpret_config(config)
     log = create_clusterings(config, re_run=True)
 
-    exp = log["log_clustering"]["path_exp"]
-    datasets = log["log_data"]["kept_datasets"]
+    exps = log["log_clustering"]["exp_files"]
+    datasets = log["log_data"]["kept_data_files"]
 
-    grouped_exp = group_exp_by_dataset(exp)
+    grouped_exp = group_exp_by_dataset(exps)
 
     # Is dict
     assert isinstance(grouped_exp, dict)
@@ -101,7 +101,7 @@ def test_group_exp_by_dataset(
     assert all(d in grouped_exp for d in datasets)
     assert len(grouped_exp) == len(datasets)
     # Each experiment is represented
-    assert all(any(exp in grouped_exp[d] for d in datasets) for exp in exp)
+    assert all(any(exp in grouped_exp[d] for d in datasets) for exp in exps)
 
 
 def test_filter_experiments(
@@ -120,57 +120,57 @@ def test_filter_experiments(
     config = interpret_config(config)
     log = create_clusterings(config, re_run=True)
 
-    exp = log["log_clustering"]["path_exp"]
-    datasets = log["log_data"]["kept_datasets"]
+    exps = log["log_clustering"]["exp_files"]
+    datasets = log["log_data"]["kept_data_files"]
 
     # -------------- With no constraints ------------------
-    filtered_exp, filtered_datasets = filter_experiments(exp)
+    filtered_exp, filtered_datasets = filter_experiments(exps)
 
     # Check types
     assert isinstance(filtered_exp, dict)
     assert isinstance(filtered_datasets, dict)
-    assert isinstance(filtered_exp["kept_experiments"], list)
-    assert isinstance(filtered_exp["dropped_experiments"], dict)
+    assert isinstance(filtered_exp["kept_exp_files"], list)
+    assert isinstance(filtered_exp["dropped_exp_files"], dict)
     assert all(isinstance(v, list) for v in filtered_datasets.values())
 
     # Check that best q_ref and q_best are present
-    assert len(filtered_exp["best_q_ref"]) == len(datasets)
-    assert len(filtered_exp["best_q_best"]) == len(datasets)
+    assert len(filtered_exp["best_q_ref_exp_files"]) == len(datasets)
+    assert len(filtered_exp["best_q_best_exp_files"]) == len(datasets)
 
     # Check that everything is kept when no constraints are given
-    assert len(filtered_exp["kept_experiments"]) == len(exp)
-    assert set(filtered_exp["kept_experiments"]) == set(exp)
-    assert len(filtered_datasets["kept_datasets"]) == len(datasets)
-    assert set(filtered_datasets["kept_datasets"]) == set(datasets)
+    assert len(filtered_exp["kept_exp_files"]) == len(exps)
+    assert set(filtered_exp["kept_exp_files"]) == set(exps)
+    assert len(filtered_datasets["kept_data_files"]) == len(datasets)
+    assert set(filtered_datasets["kept_data_files"]) == set(datasets)
 
     # Check that dropped lists are empty when no constraints are given
-    assert all(v == [] for v in filtered_exp["dropped_experiments"].values())
-    assert len(filtered_datasets["dropped_datasets"]) == 0
+    assert all(v == [] for v in filtered_exp["dropped_exp_files"].values())
+    assert len(filtered_datasets["dropped_data_files"]) == 0
 
     # -------------- With constraints ---------------------
     filtered_exp, filtered_datasets = filter_experiments(
-        exp, best_q_ref_only=True
+        exps, best_q_ref_only=True
     )
 
     # Check types
     assert isinstance(filtered_exp, dict)
     assert isinstance(filtered_datasets, dict)
-    assert isinstance(filtered_exp["kept_experiments"], list)
-    assert isinstance(filtered_exp["dropped_experiments"], dict)
+    assert isinstance(filtered_exp["kept_exp_files"], list)
+    assert isinstance(filtered_exp["dropped_exp_files"], dict)
     assert all(isinstance(v, list) for v in filtered_datasets.values())
 
     # Check that best q_ref and q_best are present
-    assert len(filtered_exp["best_q_ref"]) == len(datasets)
-    assert len(filtered_exp["best_q_best"]) == len(datasets)
+    assert len(filtered_exp["best_q_ref_exp_files"]) == len(datasets)
+    assert len(filtered_exp["best_q_best_exp_files"]) == len(datasets)
 
     # Check that all datasets are kept
-    assert len(filtered_datasets["dropped_datasets"]) == 0
-    assert len(filtered_datasets["kept_datasets"]) == len(datasets)
-    assert set(filtered_datasets["kept_datasets"]) == set(datasets)
+    assert len(filtered_datasets["dropped_data_files"]) == 0
+    assert len(filtered_datasets["kept_data_files"]) == len(datasets)
+    assert set(filtered_datasets["kept_data_files"]) == set(datasets)
 
     # Assert that there are as many kept experiments as there are datasets
     # since we are keeping only the best experiment for each dataset
-    assert len(filtered_exp["kept_experiments"]) == len(datasets)
+    assert len(filtered_exp["kept_exp_files"]) == len(datasets)
 
     # ============ MIXED NOT K-BASED / NOT K-BASED ==================
     config = {
@@ -182,63 +182,63 @@ def test_filter_experiments(
     config = interpret_config(config)
     log = create_clusterings(config, re_run=True)
 
-    exp = log["log_clustering"]["path_exp"]
-    datasets = log["log_data"]["kept_datasets"]
+    exps = log["log_clustering"]["exp_files"]
+    datasets = log["log_data"]["kept_data_files"]
 
     # -------------- With no constraints ------------------
-    filtered_exp, filtered_datasets = filter_experiments(exp)
+    filtered_exp, filtered_datasets = filter_experiments(exps)
 
     # Check types
     assert isinstance(filtered_exp, dict)
     assert isinstance(filtered_datasets, dict)
-    assert isinstance(filtered_exp["kept_experiments"], list)
-    assert isinstance(filtered_exp["dropped_experiments"], dict)
+    assert isinstance(filtered_exp["kept_exp_files"], list)
+    assert isinstance(filtered_exp["dropped_exp_files"], dict)
     assert all(isinstance(v, list) for v in filtered_datasets.values())
 
     # Check that best q_ref and q_best are present
     # Note that not k-based methods without ref will be ignored here
     # but since we do have some exp with ref for each dataset, then
-    # we do have a full list for best_q_ref
-    assert len(filtered_exp["best_q_ref"]) == len(datasets)
-    assert len(filtered_exp["best_q_best"]) == len(datasets)
+    # we do have a full list for best_q_ref_exp_files
+    assert len(filtered_exp["best_q_ref_exp_files"]) == len(datasets)
+    assert len(filtered_exp["best_q_best_exp_files"]) == len(datasets)
 
     # Check that everything is kept when no constraints are given
-    assert len(filtered_exp["kept_experiments"]) == len(exp)
-    assert set(filtered_exp["kept_experiments"]) == set(exp)
-    assert len(filtered_datasets["kept_datasets"]) == len(datasets)
-    assert set(filtered_datasets["kept_datasets"]) == set(datasets)
+    assert len(filtered_exp["kept_exp_files"]) == len(exps)
+    assert set(filtered_exp["kept_exp_files"]) == set(exps)
+    assert len(filtered_datasets["kept_data_files"]) == len(datasets)
+    assert set(filtered_datasets["kept_data_files"]) == set(datasets)
 
     # Check that dropped lists are empty when no constraints are given
-    assert all(v == [] for v in filtered_exp["dropped_experiments"].values())
-    assert len(filtered_datasets["dropped_datasets"]) == 0
+    assert all(v == [] for v in filtered_exp["dropped_exp_files"].values())
+    assert len(filtered_datasets["dropped_data_files"]) == 0
 
     # -------------- With constraints ---------------------
     filtered_exp, filtered_datasets = filter_experiments(
-        exp, best_q_ref_only=True
+        exps, best_q_ref_only=True
     )
 
     # Check types
     assert isinstance(filtered_exp, dict)
     assert isinstance(filtered_datasets, dict)
-    assert isinstance(filtered_exp["kept_experiments"], list)
-    assert isinstance(filtered_exp["dropped_experiments"], dict)
+    assert isinstance(filtered_exp["kept_exp_files"], list)
+    assert isinstance(filtered_exp["dropped_exp_files"], dict)
     assert all(isinstance(v, list) for v in filtered_datasets.values())
 
     # Check that best q_ref and q_best are present
     # Note that not k-based methods without ref will be ignored here
     # but since we do have some exp with ref for each dataset, then
-    # we do have a full list for best_q_ref
-    assert len(filtered_exp["best_q_ref"]) == len(datasets)
-    assert len(filtered_exp["best_q_best"]) == len(datasets)
+    # we do have a full list for best_q_ref_exp_files
+    assert len(filtered_exp["best_q_ref_exp_files"]) == len(datasets)
+    assert len(filtered_exp["best_q_best_exp_files"]) == len(datasets)
 
     # Check that all datasets are kept
-    assert len(filtered_datasets["dropped_datasets"]) == 0
-    assert len(filtered_datasets["kept_datasets"]) == len(datasets)
-    assert set(filtered_datasets["kept_datasets"]) == set(datasets)
+    assert len(filtered_datasets["dropped_data_files"]) == 0
+    assert len(filtered_datasets["kept_data_files"]) == len(datasets)
+    assert set(filtered_datasets["kept_data_files"]) == set(datasets)
 
     # Assert that there are as many kept experiments as there are datasets
     # since we are keeping only the best experiment for each dataset
-    assert len(filtered_exp["kept_experiments"]) == len(datasets)
+    assert len(filtered_exp["kept_exp_files"]) == len(datasets)
 
 
     # =================== 100% NOT K-BASED =========================
@@ -251,60 +251,60 @@ def test_filter_experiments(
     config = interpret_config(config)
     log = create_clusterings(config, re_run=True)
 
-    exp = log["log_clustering"]["path_exp"]
-    datasets = log["log_data"]["kept_datasets"]
+    exps = log["log_clustering"]["exp_files"]
+    datasets = log["log_data"]["kept_data_files"]
 
     # -------------- With no constraints ------------------
-    filtered_exp, filtered_datasets = filter_experiments(exp)
+    filtered_exp, filtered_datasets = filter_experiments(exps)
 
     # Check types
     assert isinstance(filtered_exp, dict)
     assert isinstance(filtered_datasets, dict)
-    assert isinstance(filtered_exp["kept_experiments"], list)
-    assert isinstance(filtered_exp["dropped_experiments"], dict)
+    assert isinstance(filtered_exp["kept_exp_files"], list)
+    assert isinstance(filtered_exp["dropped_exp_files"], dict)
     assert all(isinstance(v, list) for v in filtered_datasets.values())
 
     # Check that best q_ref and q_best are present
-    # TODO: best_q_ref not supported with non k-based experiments, it is
+    # TODO: best_q_ref_exp_files not supported with non k-based experiments, it is
     # therefore just empty at the moment instead of having length of
     # len(dataset)
-    assert len(filtered_exp["best_q_ref"]) == 0
-    assert len(filtered_exp["best_q_best"]) == len(datasets)
+    assert len(filtered_exp["best_q_ref_exp_files"]) == 0
+    assert len(filtered_exp["best_q_best_exp_files"]) == len(datasets)
 
     # Check that everything is kept when no constraints are given
-    assert len(filtered_exp["kept_experiments"]) == len(exp)
-    assert set(filtered_exp["kept_experiments"]) == set(exp)
-    assert len(filtered_datasets["kept_datasets"]) == len(datasets)
-    assert set(filtered_datasets["kept_datasets"]) == set(datasets)
+    assert len(filtered_exp["kept_exp_files"]) == len(exps)
+    assert set(filtered_exp["kept_exp_files"]) == set(exps)
+    assert len(filtered_datasets["kept_data_files"]) == len(datasets)
+    assert set(filtered_datasets["kept_data_files"]) == set(datasets)
 
     # Check that dropped lists are empty when no constraints are given
-    assert all(v == [] for v in filtered_exp["dropped_experiments"].values())
-    assert len(filtered_datasets["dropped_datasets"]) == 0
+    assert all(v == [] for v in filtered_exp["dropped_exp_files"].values())
+    assert len(filtered_datasets["dropped_data_files"]) == 0
 
     # -------------- With constraints ---------------------
     filtered_exp, filtered_datasets = filter_experiments(
-        exp, best_q_best_only=True
+        exps, best_q_best_only=True
     )
 
     # Check types
     assert isinstance(filtered_exp, dict)
     assert isinstance(filtered_datasets, dict)
-    assert isinstance(filtered_exp["kept_experiments"], list)
-    assert isinstance(filtered_exp["dropped_experiments"], dict)
+    assert isinstance(filtered_exp["kept_exp_files"], list)
+    assert isinstance(filtered_exp["dropped_exp_files"], dict)
     assert all(isinstance(v, list) for v in filtered_datasets.values())
 
     # Check that best q_ref and q_best are present
-    # TODO: best_q_ref not supported with non k-based experiments, it is
+    # TODO: best_q_ref_exp_files not supported with non k-based experiments, it is
     # therefore just empty at the moment instead of having length of
     # len(dataset)
-    assert len(filtered_exp["best_q_ref"]) == 0
-    assert len(filtered_exp["best_q_best"]) == len(datasets)
+    assert len(filtered_exp["best_q_ref_exp_files"]) == 0
+    assert len(filtered_exp["best_q_best_exp_files"]) == len(datasets)
 
     # Check that all datasets are kept
-    assert len(filtered_datasets["dropped_datasets"]) == 0
-    assert len(filtered_datasets["kept_datasets"]) == len(datasets)
-    assert set(filtered_datasets["kept_datasets"]) == set(datasets)
+    assert len(filtered_datasets["dropped_data_files"]) == 0
+    assert len(filtered_datasets["kept_data_files"]) == len(datasets)
+    assert set(filtered_datasets["kept_data_files"]) == set(datasets)
 
     # Assert that there are as many kept experiments as there are datasets
     # since we are keeping only the best experiment for each dataset
-    assert len(filtered_exp["kept_experiments"]) == len(datasets)
+    assert len(filtered_exp["kept_exp_files"]) == len(datasets)

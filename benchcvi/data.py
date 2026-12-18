@@ -262,7 +262,7 @@ def filter_datasets(
     Returns
     -------
     dict[str, Union[List[str], dict[str, List[str]]]]
-        Dictionary with ``kept_datasets`` and ``dropped_datasets``
+        Dictionary with ``kept_data_files`` and ``dropped_data_files``
         entries describing which datasets passed each constraint.
     """
     dropped ={
@@ -309,8 +309,8 @@ def filter_datasets(
             kept.append(dataset)
 
     filtered_datasets = {
-        "kept_datasets": kept,
-        "dropped_datasets": dropped,
+        "kept_data_files": kept,
+        "dropped_data_files": dropped,
     }
 
     return filtered_datasets

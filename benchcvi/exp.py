@@ -7,6 +7,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from copy import deepcopy
 
 import numpy as np
 
@@ -53,8 +54,8 @@ def prepare_data(config: dict[str, Any] | str) -> dict[str, Any]:
       - One key `config_data` with the corresponding dict of the data
       configuration file used
       - One key `log_data` with the corresponding dict:
-          - `dropped_datasets` a dict of lists of dataset names as ``[full/path/to/DATASET]`` (see `filter_datasets` function)
-          - `kept_datasets` list of dataset names as ``[full/path/to/DATASET]`` (see `filter_datasets` function)
+          - `dropped_data_files` a dict of lists of dataset names as ``[full/path/to/DATASET]`` (see `filter_datasets` function)
+          - `kept_data_files` list of dataset names as ``[full/path/to/DATASET]`` (see `filter_datasets` function)
           - `log_fname` : `path/to/res/log-data-20XX-XX-XX` (without the `.txt` or `.json`)
     - Save the merged dictionary ``log-data-20XX-XX-XX.json``  with the function `save_log`
     - Save output log file ``log-data-20XX-XX-XX.txt``
@@ -126,7 +127,7 @@ def prepare_data(config: dict[str, Any] | str) -> dict[str, Any]:
     )
 
     # ----- Summary stats for sanity checks --------------
-    stats = all_summary_stats(path_data, filtered_datasets["kept_datasets"])
+    stats = all_summary_stats(path_data, filtered_datasets["kept_data_files"])
 
     # -------------------- Finalize log and save --------------
     log['log_data'].update(filtered_datasets)
@@ -303,7 +304,7 @@ def create_clusterings(
     else:
         log_data = interpret_dict(log_data_fname)
         # Check that the log is consistent with the current state:
-        # - all kept_datasets exist
+        # - all kept_data_files exist
         # - summary stats of log_data consistent with data file status
         consistent_log_data(log_data)
 
@@ -326,7 +327,7 @@ def create_clusterings(
         "log_filename" : None,
         "log_clustering": {
             "log_fname": log_fname,
-            "path_exp": [],
+            "exp_files": [],
             "exp_names" : [],
         }}
 
@@ -339,7 +340,7 @@ def create_clusterings(
     exps_config = get_exp_config(config)
 
     # ------------------ Load datasets ------------------------
-    path_datasets = log_data['log_data']['kept_datasets']
+    path_datasets = log_data['log_data']['kept_data_files']
 
     for d in path_datasets:
 
@@ -433,12 +434,12 @@ def create_clusterings(
                 # Generate all clusterings for the current dataset and exp
                 clusterings = generate_all_clusterings(
                     data=data,
-                    model_class=exp_config['model'],
+                    model_class=deepcopy(exp_config['model']),
                     n_clusters_range=k_range,
                     ts_dist=ts_dist,
                     scaler=scaler,
                     model_kw=model_kw,
-                    fit_predict_kw=exp_config['fit_predict_kw'],
+                    fit_predict_kw=deepcopy(exp_config['fit_predict_kw']),
                     force_cluster_all=True,
                     verbose=1,
                 )
@@ -468,7 +469,7 @@ def create_clusterings(
 
             # --- Update main log ---
             # Add current experiment log filename to the main log file
-            log["log_clustering"]["path_exp"].append(log_exp_fname)
+            log["log_clustering"]["exp_files"].append(log_exp_fname)
             # Add current experiment name
             log["log_clustering"]["exp_names"].append(exp_name)
 
@@ -479,6 +480,11 @@ def create_clusterings(
 
 
     # -------------------- Finalize log and save -----------------------
+
+    # Remove duplicated from exp_names as we have re-appended them
+    # for each dataset
+    log["log_clustering"]["exp_names"] = list(set(log["log_clustering"]["exp_names"]))
+
     t_end = time.time()
     dt = float(f"{t_end - t_start:.2f}")
     print(f"\n\nTotal execution time: {dt:.2f}s")
@@ -527,10 +533,10 @@ def compute_CVI_values(
     - One key `config_CVI` with the provided configuration
     - One key `log_CVI` with the following keys:
         - `path_CVI` = list of all CVI json files created `[path/to/res/clustering_name/path/to/dataset-CVI.json]`
-        - One key `kept_experiments` a list `"path/to/experiment/dataset-clustering.json"`, see `filter_experiments` function
-        - One key `dropped_experiments` a dict `contraint : "path/to/experiment/dataset-clustering.json"`, see `filter_experiments` function
-        - One key `kept_datasets` a list `[path/to/dataset]` for which at least one clustering method was kept
-        - One key `dropped_datasets` a list `[path/to/dataset]` for which no clustering method was kept
+        - One key `kept_exp_files` a list `"path/to/experiment/dataset-clustering.json"`, see `filter_experiments` function
+        - One key `dropped_exp_files` a dict `contraint : "path/to/experiment/dataset-clustering.json"`, see `filter_experiments` function
+        - One key `kept_data_files` a list `[path/to/dataset]` for which at least one clustering method was kept
+        - One key `dropped_data_files` a list `[path/to/dataset]` for which no clustering method was kept
         - `CVI_names` = list of CVI names used
         - `log_fname` : `path/to/res/log-CVI-20XX-XX-XX` (without the `.txt` or `.json`)
         - `time`
@@ -605,10 +611,10 @@ def compute_CVI_values(
     else:
         log_clustering = interpret_dict(log_clustering_fname)
         # Check that the log is consistent with the current state:
-        # - all kept_datasets exist
+        # - all kept_data_files exist
         # - summary statistics match the current data files
         consistent_log_data(log_clustering)
-        # - all path_exp exist
+        # - all exp_files exist
         # - summary stats of log_exp consistent with log_data
         consistent_log_clustering(log_clustering)
 
@@ -637,14 +643,16 @@ def compute_CVI_values(
         "log_CVI": {
             "log_fname": log_fname,
             "CVI_names": CVI_names,
-            "path_CVI_files" : [],
+            "CVI_files": [],
+            "best_q_ref_CVI_files" : [],
+            "best_q_best_CVI_files" : [],
         }}
 
     # Make the log visible in the output file
     print_log(log)
 
     # ================ Find experiments ===================
-    all_experiments = log_clustering['log_clustering']['path_exp']
+    all_experiments = log_clustering["log_clustering"]["exp_files"]
 
     # ================ Filter experiments ===================
 
@@ -664,7 +672,7 @@ def compute_CVI_values(
     )
 
     # Group experiments by dataset
-    grouped_exp = group_exp_by_dataset(filtered_exp["kept_experiments"])
+    grouped_exp = group_exp_by_dataset(filtered_exp["kept_exp_files"])
 
     # Note that we could avoid grouping by dataset but then it's bit less clean
     # and we would have to load the data and labels for each experiment
@@ -807,7 +815,12 @@ def compute_CVI_values(
 
             # ------------- Update main log ---------------------
             # Add current CVI log filename to the main log file
-            log["log_CVI"]["path_CVI_files"].append(log_cvi_fname)
+            log["log_CVI"]["CVI_files"].append(log_cvi_fname)
+
+            if exp in filtered_exp["best_q_ref_exp_files"]:
+                log["log_CVI"]["best_q_ref_CVI_files"].append(log_cvi_fname)
+            if exp in filtered_exp["best_q_best_exp_files"]:
+                log["log_CVI"]["best_q_best_CVI_files"].append(log_cvi_fname)
 
     # -------------------- Finalize log and save -----------------------
     t_end = time.time()

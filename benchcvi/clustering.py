@@ -70,7 +70,31 @@ def compute_VI_quality(
             qualities[key] = f_quality(VIs[key])
     return VIs, qualities
 
+def decompose_exp_fname(
+        exp_fname: str,
+    ) -> tuple[str, str]:
+    """
+    From an experiment filename to clustering method and dataset.
 
+    We assume that the experiment filenames are in the format:
+
+    ``path/to/res/clustering_name/path/to/dataset-clustering.json`` or ``path/to/res/clustering_name/path/to/dataset-CVI.json``
+
+    and we assume that the clustering_name doesn't contain any `/` character.
+
+    Note that path_data doesn't appear in the experiment filenames, only the path to the dataset relative to path_data.
+
+    Parameters
+    ----------
+    exp_fname : str
+        An experiment filename.
+
+    Returns
+    -------
+    tuple[str, str]
+        A tuple containing the clustering method and dataset.
+    """
+    return decompose_exp_fnames([exp_fname])[0]
 
 def decompose_exp_fnames(
         exp_fnames: list[str],
@@ -198,24 +222,25 @@ def filter_experiments(
 
         ``filtered_exp`` contains 4 keys:
 
-        - ``best_q_ref``: a list of experiment filenames which had the
-          best reference quality (among all experiments on the same
-          dataset) for each dataset. In the case of clustering methods
-          based on k, `best_q_ref` refers as the best quality (among the
-          experiments) of the clustering assuming the correct number of
-          clusters. If the different clusterings are not mainly based on
-          k, then ``best_q_ref`` is only applicable if the reference
-          clustering is known, which has not yet been implemented yet,
-          therefore ``best_q_ref`` is set as an empty list. (TODO: this
-          is working only for k-based clustering).
-        - ``best_q_best``: a list of experiment filenames which had the
-          best overall quality (among all experiments on the same
-          dataset) for each dataset. This may or may not be the same as
-          ``best_q_ref``.
-        - ``kept_experiments``: A list of kept experiment filenames,
+        - ``best_q_ref_exp_files``: a list of experiment filenames which
+          had the best reference quality (among all experiments on the
+          same dataset) for each dataset. In the case of clustering
+          methods based on k, `best_q_ref` refers as the best quality
+          (among the experiments) of the clustering assuming the correct
+          number of clusters. If the different clusterings are not
+          mainly based on k, then ``best_q_ref`` is only applicable if
+          the reference clustering is known, which has not yet been
+          implemented yet, therefore ``best_q_ref_exp_files`` is set as
+          an empty list. (TODO: this is working only for k-based
+          clustering).
+        - ``best_q_best_exp_files``: a list of experiment filenames
+          which had the best overall quality (among all experiments on
+          the same dataset) for each dataset. This may or may not be the
+          same as ``best_q_ref_exp_files``.
+        - ``kept_exp_files``: A list of kept experiment filenames,
           satisfying the given constraints. If no constraint was given,
           then should contain all datasets.
-        - ``dropped_experiments``: A dictionary of list of dropped
+        - ``dropped_exp_files``: A dictionary of list of dropped
           experiments with reasons for dropping them. It has 4 keys:
 
             - `not_best_q_ref`: Empty if ``best_q_ref_only``was not
@@ -238,13 +263,13 @@ def filter_experiments(
               ``quality_best_min`` threshold
 
         - The second dictionary contains the kept and dropped datasets.
-            - `kept_datasets`: a list of kept dataset names
-            - `dropped_datasets`: a list of dropped dataset names
+            - `kept_data_files`: a list of kept dataset names
+            - `dropped_data_files`: a list of dropped dataset names
 
     """
 
-    kept_datasets = []
-    dropped_datasets = []
+    kept_data_files = []
+    dropped_data_files = []
 
     kept_exp = []
     best_q_ref = []
@@ -336,19 +361,19 @@ def filter_experiments(
 
         # Keep this dataset if at least one experiment was kept for this dataset
         if any(keeps):
-            kept_datasets.append(dataset)
+            kept_data_files.append(dataset)
         else:
-            dropped_datasets.append(dataset)
+            dropped_data_files.append(dataset)
 
     filtered_exp = {
-        "best_q_ref" : best_q_ref,
-        "best_q_best" : best_q_best,
-        "kept_experiments": kept_exp,
-        "dropped_experiments": dropped_exp,
+        "best_q_ref_exp_files" : best_q_ref,
+        "best_q_best_exp_files" : best_q_best,
+        "kept_exp_files": kept_exp,
+        "dropped_exp_files": dropped_exp,
     }
 
     filtered_datasets = {
-        "kept_datasets": kept_datasets,
-        "dropped_datasets": dropped_datasets,
+        "kept_data_files": kept_data_files,
+        "dropped_data_files": dropped_data_files,
     }
     return filtered_exp, filtered_datasets
