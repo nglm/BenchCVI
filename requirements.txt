@@ -26,7 +26,7 @@ packaging==26.2
     # via aeon
 pandas==3.1.2
     # via aeon
-pycvi-lib @ git+https://github.com/nglm/pycvi.git@2aea11ca8d5a130a19907f849f26c8e027528148
+pycvi-lib @ git+https://github.com/nglm/pycvi.git@e98bf315a57a5f51cee2a47a1e46a6648f5678fc
     # via benchcvi
 python-dateutil==4.0.0
     # via pandas
